@@ -164,12 +164,13 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.02a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.03a</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
       <button role="tab" data-tab="active" aria-selected="false">Active<span class="n" id="activeCount">0</span></button>
       <button role="tab" data-tab="web" aria-selected="false">Website<span class="n" id="webCount">0</span></button>
+      <button role="tab" data-tab="track" aria-selected="false">Tracking</button>
       <button role="tab" data-tab="posts" aria-selected="false">Posts</button>
       <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
       <button role="tab" data-tab="routine" aria-selected="false">Routine</button>
@@ -247,6 +248,28 @@
       <div id="webCompare"></div>
       <h3 style="margin:18px 0 8px">Website applicants since that date</h3>
       <div class="leads" id="webList"><div class="empty">No website applications yet since that date.</div></div>
+    </div>
+  </section>
+
+  <!-- TRACKING -->
+  <section class="view" id="view-track">
+    <div class="panel">
+      <span class="eyebrow">Call tracking</span>
+      <h2>Tracking</h2>
+      <div class="filters" style="align-items:center">
+        <button class="btn sm" data-trk="test" type="button">Test page</button>
+        <button class="btn outline sm" data-trk="calls" type="button">Calls</button>
+        <a class="btn outline sm" id="trkOpen" target="_blank" rel="noopener" style="margin-left:auto">Open full screen</a>
+      </div>
+      <p class="note" id="trkNote" style="margin-top:8px"></p>
+      <iframe id="trkFrame" title="Tracking" style="display:none;width:100%;height:78vh;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#fff" referrerpolicy="no-referrer" allow="clipboard-write; fullscreen"></iframe>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Addresses</summary>
+        <div class="grid2" style="margin-top:10px">
+          <div class="field"><label for="trk_test">Test page address</label><input id="trk_test" type="url" placeholder="https://..."></div>
+          <div class="field"><label for="trk_calls">Calls page address</label><input id="trk_calls" type="url" placeholder="https://..."></div>
+        </div>
+        <button class="btn sm" id="trkSave" type="button" style="margin-top:10px">Save addresses</button>
+      </details>
     </div>
   </section>
 
@@ -375,7 +398,7 @@ const APPLY_URL = SITE + 'apply.html';
 
 /* ---------- tabs ---------- */
 const tabs = [...document.querySelectorAll('#tabs button')];
-function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} }
+function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} if (name === 'track') renderTrk(); }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
 /* ---------- constants ---------- */
@@ -802,7 +825,7 @@ function startListening() {
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'company'), (snap) => { if (snap.exists()) { company = { ...DEFAULTS, ...snap.data() }; fillCompanyForm(); renderTemplates(); $('companyStatus').textContent = 'Loaded from the shared database.'; } }, () => {}));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'checklist'), (snap) => { if (snap.exists()) { checklist = snap.data().done || {}; renderSteps(); } }, () => {}));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'geo'), (snap) => { if (snap.exists()) { geoState.cache = { ...geoState.cache, ...(snap.data().towns2 || {}) }; if ($('leadList').querySelector('.ld')) updateLocLines(); else renderLeads(); } }, () => {}));
-  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'tracking'), (snap) => { if (snap.exists() && /^\d{4}-\d{2}-\d{2}$/.test(snap.data().webSince || '')) { webSince = snap.data().webSince; renderLeads(); } }, () => {}));
+  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'tracking'), (snap) => { if (!snap.exists()) return; const d = snap.data(); trk = { test: okUrl(d.trkTest) ? d.trkTest.trim() : TRK_DEFAULT.test, calls: okUrl(d.trkCalls) ? d.trkCalls.trim() : TRK_DEFAULT.calls }; if ($('view-track').classList.contains('on')) renderTrk(); if (/^\d{4}-\d{2}-\d{2}$/.test(d.webSince || '')) { webSince = d.webSince; renderLeads(); } }, () => {}));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'routine'), (snap) => { if (snap.exists()) { const r = snap.data(); routine = { week: r.week || '', done: r.done || {} }; } renderRoutine(); }, () => {}));
 }
 function stopListening() { unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = []; }
@@ -813,7 +836,7 @@ function setSignedIn(user) {
   $('login').style.display = on ? 'none' : 'block';
   $('tabs').style.display = on ? 'flex' : 'none';
   $('logout').style.display = on ? 'inline-flex' : 'none';
-  ['leads', 'active', 'web', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.remove('on'));
+  ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.remove('on'));
   if (on) { let t = 'leads'; try { t = localStorage.getItem('wtg.tab') || 'leads'; } catch (e) {} showTab(t); stopListening(); startListening(); }
   else stopListening();
 }
@@ -849,6 +872,20 @@ function renderLeads() {
 }
 // When the user finishes with a dropdown or field, apply any render that was held back.
 document.addEventListener('focusout', (e) => { const inLists = (el) => el && ($('leadList').contains(el) || $('activeList').contains(el) || $('webList').contains(el)); if (renderPending && inLists(e.target)) setTimeout(() => { if (renderPending) renderLeads(); }, 150); });
+// Tracking tab: shows the call-tracking pages inside the hub. Addresses live in settings/tracking.
+const TRK_DEFAULT = { test: '', calls: '' };
+let trk = { ...TRK_DEFAULT }, trkWhich = 'test', trkShown = '';
+try { trkWhich = localStorage.getItem('wtg.trk') === 'calls' ? 'calls' : 'test'; } catch (e) {}
+const okUrl = (u) => /^https:\/\/[^\s]+$/i.test(String(u || '').trim());
+function renderTrk() {
+  document.querySelectorAll('[data-trk]').forEach((b) => { const on = b.dataset.trk === trkWhich; b.classList.toggle('outline', !on); });
+  if (document.activeElement !== $('trk_test')) $('trk_test').value = trk.test; if (document.activeElement !== $('trk_calls')) $('trk_calls').value = trk.calls;
+  const url = trk[trkWhich], frame = $('trkFrame'), name = trkWhich === 'calls' ? 'Calls page' : 'Test page';
+  if (!okUrl(url)) { frame.style.display = 'none'; frame.removeAttribute('src'); trkShown = ''; $('trkOpen').style.display = 'none'; $('trkNote').textContent = `No address saved for the ${name} yet. Open "Addresses" below, paste it in, and save.`; return; }
+  $('trkOpen').style.display = ''; $('trkOpen').href = url;
+  $('trkNote').textContent = `${name}. If the box below stays blank or shows an error, that page does not allow being shown inside another page. Use Open full screen instead.`;
+  frame.style.display = 'block'; if (trkShown !== url) { frame.src = url; trkShown = url; }
+}
 let webSince = '2026-11-22';
 function renderWeb(isDup) {
   if ($('w_since') !== document.activeElement) $('w_since').value = webSince;
@@ -920,6 +957,8 @@ function cardHtml(l, isDup) {
         <span class="confirm" data-confirm="${l.id}">Delete ${esc(l.fullName || 'this lead')}? <button class="btn danger sm" data-delyes="${l.id}" type="button">Yes, delete</button><button class="btn outline sm" data-delno="${l.id}" type="button">Keep</button></span></div>
       </div></div>`; }
 }
+document.querySelectorAll('[data-trk]').forEach((b) => b.addEventListener('click', () => { trkWhich = b.dataset.trk; try { localStorage.setItem('wtg.trk', trkWhich); } catch (e) {} renderTrk(); }));
+$('trkSave').addEventListener('click', async () => { const t = $('trk_test').value.trim(), c = $('trk_calls').value.trim(); if ((t && !okUrl(t)) || (c && !okUrl(c))) { toast('Addresses must start with https://', 3500); return; } trk = { test: t, calls: c }; renderTrk(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { trkTest: t, trkCalls: c }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
 $('w_since').addEventListener('change', async (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; webSince = v; e.target.blur(); renderLeads(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { webSince: v }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
 ['f_q', 'f_type', 'f_stage', 'f_job', 'f_source', 'f_sort', 'a_q'].forEach((id) => $(id).addEventListener('input', renderLeads));
 const tsIso = (v) => !v ? '' : typeof v === 'string' ? v : typeof v.toDate === 'function' ? v.toDate().toISOString() : v.seconds ? new Date(v.seconds * 1000).toISOString() : '';
