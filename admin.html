@@ -166,7 +166,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07c</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07d</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -1012,6 +1012,8 @@ $('w_since').addEventListener('change', async (e) => { const v = e.target.value;
 const tsIso = (v) => !v ? '' : typeof v === 'string' ? v : typeof v.toDate === 'function' ? v.toDate().toISOString() : v.seconds ? new Date(v.seconds * 1000).toISOString() : '';
 async function patchLead(id, patch) { try { await fs.updateDoc(docRef(id), { ...patch, updatedAt: fs.serverTimestamp() }); toast('Saved'); } catch (e) { toast('Could not save. ' + friendlyError(e)); } }
 [$('leadList'), $('activeList'), $('webList')].forEach((list) => {
+// Opening the follow-up date starts the calendar on today when the saved date is blank or already past.
+list.addEventListener('focusin', (e) => { const el = e.target; if (el && el.matches && el.matches('input[type="date"][data-f="next"]') && (!el.value || el.value < today())) el.value = today(); });
 list.addEventListener('change', (e) => { const id = e.target.dataset.stage; if (!id) return; const patch = { status: e.target.value }; if (!CLOSED.includes(e.target.value)) patch.next = addDays(2); const cur = leads.find((x) => x.id === id); if (cur && cur.wasStatus) patch.wasStatus = ''; if (cur && cur.attn) patch.attn = false; if (cur && cur.tracked && CLOSED.includes(e.target.value)) { patch.tracked = false; patch.trackedAt = null; } e.target.blur(); patchLead(id, patch); });
 list.addEventListener('click', async (e) => {
   const sent = e.target.closest('a[data-texted]');
