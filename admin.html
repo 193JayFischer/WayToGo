@@ -57,6 +57,7 @@
     .ld.new { border-left-color: var(--blue); }
     .ld.fresh { border-left-color: var(--yellow); }
     .ld.cold { opacity: .6; }
+    .ld.attn { border-left-color: #7c3aed; box-shadow: 0 0 0 2px #ede3ff; }
     .cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; }
     .cmp th, .cmp td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     .cmp th:first-child, .cmp td:first-child { text-align: left; font-weight: 700; white-space: normal; }
@@ -165,7 +166,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07b</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07c</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -414,7 +415,7 @@ const CLOSED = ['Hired', 'Not now', 'Too far', 'Never reached', 'License denied'
 const ACTIVE_STAGES = ['Insurance pending', 'Interview / application', 'Fingerprint', 'Training', 'Road test'];
 const LABELS = { type: 'Type', source: 'Source', fullName: 'Full name', organization: 'Organization', phone: 'Phone', email: 'Email', city: 'Town', zip: 'ZIP', within40: 'Within 40 min of Lakewood / Toms River', over21: 'At least 21', cdlEligible: 'Can show citizenship or green card for CDL', via: 'Came through', hasCdl: 'Holds CDL', cdlClass: 'CDL class', cdlState: 'License state', endorsements: 'Endorsements', cleanRecord: 'Clean driving record', recordExplain: 'Driving record explanation', experienceYears: 'School bus experience', lastEmployer: 'Most recent employer', otherExperience: 'Other passenger experience', positionType: 'Position wanted', startDate: 'Earliest start', reliableTransport: 'Reliable transportation', canPass: 'Able to pass', hearAbout: 'Heard about us', referral: 'Referred by', notes: 'Their message', consent: 'Consent', submittedFrom: 'Submitted from', license: 'License', next: 'Follow up on', adminNotes: 'Your notes', status: 'Stage' };
 const JOBS = ['Driver', 'Fleet technician']; const jobOf = (l) => l.job === 'Mechanic' ? 'Fleet technician' : JOBS.includes(l.job) ? l.job : 'Driver';
-const HIDDEN = new Set(['indeedId', 'notes', 'city', 'tracked', 'trackedAt', 'job', 'via', 'textedAt', 'appliedAt', 'webAppId', 'mergedInto', 'appliedAgainAt', 'wasStatus', 'id', 'createdAt', 'updatedAt', 'status', 'next', 'adminNotes', 'license', 'source', 'type', 'fullName', 'phone', 'email', 'submittedFrom']);
+const HIDDEN = new Set(['indeedId', 'notes', 'city', 'tracked', 'trackedAt', 'job', 'via', 'textedAt', 'appliedAt', 'webAppId', 'mergedInto', 'appliedAgainAt', 'wasStatus', 'attn', 'id', 'createdAt', 'updatedAt', 'status', 'next', 'adminNotes', 'license', 'source', 'type', 'fullName', 'phone', 'email', 'submittedFrom']);
 const opts = (arr, sel) => arr.map((v) => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 $('l_source').innerHTML = opts(SOURCES, 'Facebook post'); $('l_cdl').innerHTML = opts(CDLS); $('l_stage').innerHTML = opts(STAGES, 'New');
 $('f_stage').insertAdjacentHTML('beforeend', opts(STAGES.concat(ACTIVE_STAGES.filter((x) => !STAGES.includes(x))))); $('f_source').insertAdjacentHTML('beforeend', opts(SOURCES));
@@ -773,7 +774,7 @@ function indeedIdFrom(v) { const t = String(v || '').trim(); const m = t.match(/
 let merging = false;
 const last10 = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
 const nameKey = (n) => { const t = String(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean); return t.length >= 2 ? t[0] + ' ' + t[t.length - 1] : ''; };
-const KEEP_MINE = new Set(['id', 'status', 'createdAt', 'updatedAt', 'next', 'notes', 'adminNotes', 'tracked', 'trackedAt', 'textedAt', 'source', 'type', 'fullName', 'phone', 'indeedId', 'job', 'mergedInto', 'appliedAt', 'webAppId', 'via', 'submittedFrom', 'appliedAgainAt', 'wasStatus']);
+const KEEP_MINE = new Set(['id', 'status', 'createdAt', 'updatedAt', 'next', 'notes', 'adminNotes', 'tracked', 'trackedAt', 'textedAt', 'source', 'type', 'fullName', 'phone', 'indeedId', 'job', 'mergedInto', 'appliedAt', 'webAppId', 'via', 'submittedFrom', 'appliedAgainAt', 'wasStatus', 'attn']);
 const REVIVE = ['Not now', 'Never reached'];
 const isBlank = (v) => v === '' || v == null || (Array.isArray(v) && !v.length);
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -800,6 +801,7 @@ function mergePatch(p, w, manual) {
   else if (cameAfter && wFresh && !p.tracked) {
     if (!wWeb) patch.appliedAgainAt = w.createdAt;
     if (REVIVE.includes(p.status)) { patch.wasStatus = p.status; note = `Was marked ${p.status}. ` + note; patch.status = wWeb ? 'Application in' : 'Applied again'; patch.next = today(); }
+    else if (CLOSED.includes(p.status)) patch.attn = true; // Too far, License denied, Hired: stays closed, but is lifted to the top until you acknowledge it
     else if (!CLOSED.includes(p.status)) { if (wWeb && ['', 'New', 'Texted', 'Left message'].includes(patch.status || p.status || '')) patch.status = 'Application in'; if (Date.now() - new Date(w.createdAt).getTime() < 3 * 86400000) patch.next = today(); } // only a recent application asks for a follow-up today
   }
   patch.notes = cleanNotes(p).includes(note) ? cleanNotes(p) : [cleanNotes(p), note].filter(Boolean).join(' ');
@@ -936,7 +938,7 @@ function renderWeb(isDup) {
   $('webCompare').innerHTML = `<div class="cmpwrap"><table class="cmp"><thead><tr><th></th><th>Indeed quick apply<br>before ${nice}</th><th class="hl">Website application<br>since ${nice}</th><th>Indeed quick apply<br>since ${nice}</th></tr></thead><tbody>${names.map((n, i) => `<tr><td>${n}</td><td>${a[i]}</td><td class="hl">${b[i]}</td><td>${c[i]}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:8px">${B.length ? `${viaIndeed} of the ${B.length} website applicants came through the Indeed link.` : 'Nothing has come in through the website since this date yet.'} ${(() => { const tx = leads.filter((l) => l.textedAt); const done = tx.filter((l) => l.appliedAt || l.type === 'Driver application'); return tx.length ? `Of the ${tx.length} people you texted the link, ${done.length} filled out the application (${Math.round(done.length / tx.length * 100)}%).` : ''; })()} The percentages get meaningful after about 15 to 20 applicants.</p>`;
   const wq = $('w_q').value.trim().toLowerCase();
   const allW = leads.filter((l) => isWeb(l) && !l.tracked); $('webCount').textContent = allW.filter((l) => !CLOSED.includes(l.status)).length;
-  const rowsW = allW.filter((l) => !wq || [l.fullName, l.phone, l.email, l.city, l.notes, l.adminNotes, l.status].join(' ').toLowerCase().includes(wq)).sort((x, y) => { const xd = CLOSED.includes(x.status), yd = CLOSED.includes(y.status); if (xd !== yd) return xd ? 1 : -1; return latest(y).localeCompare(latest(x)); });
+  const rowsW = allW.filter((l) => !wq || [l.fullName, l.phone, l.email, l.city, l.notes, l.adminNotes, l.status].join(' ').toLowerCase().includes(wq)).sort((x, y) => { if (!!x.attn !== !!y.attn) return x.attn ? -1 : 1; const xd = CLOSED.includes(x.status), yd = CLOSED.includes(y.status); if (xd !== yd) return xd ? 1 : -1; return latest(y).localeCompare(latest(x)); });
   $('webList').innerHTML = rowsW.length ? rowsW.map((l) => cardHtml(l, isDup)).join('') : `<div class="empty">${wq ? 'No website applicant matches that search.' : 'No website applicants here. Anyone you moved to Active is on the Active tab.'}</div>`;
 }
 function renderLeadsNow() {
@@ -950,7 +952,7 @@ function renderLeadsNow() {
   leads.forEach((l) => { const n = norm(l.fullName), p = norm(l.phone), e = norm(l.email); if (n) seen['n' + n] = (seen['n' + n] || 0) + 1; if (p) seen['p' + p] = (seen['p' + p] || 0) + 1; if (e) seen['e' + e] = (seen['e' + e] || 0) + 1; });
   const isDup = (l) => (seen['n' + norm(l.fullName)] > 1) || (norm(l.phone) && seen['p' + norm(l.phone)] > 1) || (norm(l.email) && seen['e' + norm(l.email)] > 1);
   let rows = leads.filter((l) => !l.tracked && l.type !== 'Driver application' && (!fjob || jobOf(l) === fjob) && (!ft || (l.type || 'Lead') === ft) && (!fs_ || (l.status || 'New') === fs_) && (!fsrc || l.source === fsrc) && (!q || [l.fullName, l.phone, l.email, l.city, l.organization, l.notes, l.adminNotes, l.source].join(' ').toLowerCase().includes(q)));
-  rows.sort((a, b) => { const ad = CLOSED.includes(a.status), bd = CLOSED.includes(b.status); if (ad !== bd) return ad ? 1 : -1; if (sort === 'name') return (a.fullName || '').localeCompare(b.fullName || ''); if (sort === 'created') return latest(b).localeCompare(latest(a)); return (a.next || '9999').localeCompare(b.next || '9999') || (b.createdAt || '').localeCompare(a.createdAt || ''); });
+  rows.sort((a, b) => { if (!!a.attn !== !!b.attn) return a.attn ? -1 : 1; const ad = CLOSED.includes(a.status), bd = CLOSED.includes(b.status); if (ad !== bd) return ad ? 1 : -1; if (sort === 'name') return (a.fullName || '').localeCompare(b.fullName || ''); if (sort === 'created') return latest(b).localeCompare(latest(a)); return (a.next || '9999').localeCompare(b.next || '9999') || (b.createdAt || '').localeCompare(a.createdAt || ''); });
   const addedAt = (l) => l.trackedAt || tsIso(l.updatedAt) || tsIso(l.createdAt) || ''; const aq = $('a_q').value.trim().toLowerCase(); const active = leads.filter((l) => l.tracked && (!aq || [l.fullName, l.phone, l.email, l.city, l.notes, l.adminNotes, l.status].join(' ').toLowerCase().includes(aq))).sort((a, b) => addedAt(b).localeCompare(addedAt(a)));
   $('activeCount').textContent = leads.filter((l) => l.tracked).length;
   $('activeList').innerHTML = active.length ? active.map((l) => cardHtml(l, isDup)).join('') : `<div class="empty">${aq ? 'No one on Active matches that search.' : 'Nothing here yet. Open Leads and tap Move to Active on anyone worth following up.'}</div>`;
@@ -979,12 +981,12 @@ function cardHtml(l, isDup) {
   {
     const type = l.type || 'Lead'; const closed = CLOSED.includes(l.status); const lic = licenseOf(l);
     const extra = Object.keys(l).filter((k) => !HIDDEN.has(k) && l[k] !== '' && l[k] != null && !(Array.isArray(l[k]) && !l[k].length)).map((k) => `<div><b>${esc(LABELS[k] || k)}</b>${esc(Array.isArray(l[k]) ? l[k].join(', ') : l[k])}</div>`).join('');
-    return `<div class="ld ${stageClass(l)}" data-id="${l.id}">
+    return `<div class="ld ${stageClass(l)}${l.attn ? ' attn' : ''}" data-id="${l.id}">
       <div><div class="who">${esc(l.fullName || '(no name)')}</div>
       ${locLine(l)}
       ${l.phone ? `<div class="tel">📞 <span class="num" title="Click to select the number">${esc(l.phone)}</span> <a class="btn sm" href="${smsLink(l)}" data-texted="${l.id}">${textStep.id === l.id ? 'Copy message' : 'Text'}</a> <a class="btn outline sm" href="${leadWaLink(l)}" target="_blank" rel="noopener" data-texted="${l.id}">WhatsApp</a>${l.textedAt ? ` <span class="texted">✓ Texted ${new Date(l.textedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>` : ''}</div>` : `<div class="tel none">📞 No phone${l.source === 'Indeed' ? ' (see Indeed)' : ''}</div>`}
       <div class="meta"><span class="chip ${jobOf(l) === 'Fleet technician' ? 'mech' : 'drv'}">${jobOf(l)}</span><span class="chip type ${type === 'Service inquiry' ? 'inq' : type === 'Lead' ? 'lead' : ''}">${esc(type)}</span><span class="chip">${esc(l.source || 'Website')}</span>${l.appliedAgainAt ? `<span class="chip again">↩ Applied again ${fmtDay(l.appliedAgainAt)}${l.wasStatus ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.appliedAt ? `<span class="chip via">✓ Application in ${fmtDay(l.appliedAt)}${l.wasStatus && !l.appliedAgainAt ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.cdlEligible === 'No' ? '<span class="chip warn">No CDL proof</span>' : l.cdlEligible === 'Not sure' ? '<span class="chip warn">CDL proof: not sure</span>' : ''}${l.via ? `<span class="chip via">via ${esc(String(l.via).replace(/^./, (c) => c.toUpperCase()))}</span>` : ''}${lookMap[l.id] ? `<span class="chip warn">Possible double: ${esc(lookMap[l.id].fullName || '')} (${tabOf(lookMap[l.id])})</span>` : isDup(l) ? '<span class="chip dup">Possible duplicate</span>' : ''}${lic ? `<span class="chip">${esc(lic)}</span>` : ''}${l.organization ? `<span>${esc(l.organization)}</span>` : ''}<span>${fmt(l.createdAt)}</span>${l.next ? `<span>Follow up ${esc(l.next)}${l.next <= t && !closed ? ' (due)' : ''}</span>` : ''}</div></div>
-      <div class="ctl"><select data-stage="${l.id}">${opts(l.tracked ? ACTIVE_STAGES.concat(['Not now']) : STAGES, l.status || (l.tracked ? ACTIVE_STAGES[0] : 'New'))}</select><button class="btn outline sm" data-open="${l.id}" type="button">Details</button><button class="btn ${l.tracked ? 'green' : 'blue'} sm" data-track="${l.id}" type="button">${l.tracked ? (l.type === 'Driver application' ? 'Back to Website' : 'Back to Leads') : 'Move to Active'}</button>${l.indeedId ? `<a class="btn outline sm" href="https://account.indeed.com/o/myaccess/switch/confirm?employerId=1fb47a09cf9a8c0a7b43cc05a95deb64&continue=https%3A%2F%2Femployers.indeed.com%2Fcandidates%2Fview%3Fid%3D${esc(l.indeedId)}" target="_blank" rel="noopener">Open in Indeed</a>` : l.source === 'Indeed' ? `<a class="btn outline sm" href="https://employers.indeed.com/candidates?id=dc4de1264186&statusName=All" target="_blank" rel="noopener">Find in Indeed</a>` : ''}</div>
+      <div class="ctl"><select data-stage="${l.id}">${opts(l.tracked ? ACTIVE_STAGES.concat(['Not now']) : STAGES, l.status || (l.tracked ? ACTIVE_STAGES[0] : 'New'))}</select>${l.attn ? `<button class="btn sm" data-seen="${l.id}" type="button" title="Sends this card back to the bottom">Got it</button>` : ''}<button class="btn outline sm" data-open="${l.id}" type="button">Details</button><button class="btn ${l.tracked ? 'green' : 'blue'} sm" data-track="${l.id}" type="button">${l.tracked ? (l.type === 'Driver application' ? 'Back to Website' : 'Back to Leads') : 'Move to Active'}</button>${l.indeedId ? `<a class="btn outline sm" href="https://account.indeed.com/o/myaccess/switch/confirm?employerId=1fb47a09cf9a8c0a7b43cc05a95deb64&continue=https%3A%2F%2Femployers.indeed.com%2Fcandidates%2Fview%3Fid%3D${esc(l.indeedId)}" target="_blank" rel="noopener">Open in Indeed</a>` : l.source === 'Indeed' ? `<a class="btn outline sm" href="https://employers.indeed.com/candidates?id=dc4de1264186&statusName=All" target="_blank" rel="noopener">Find in Indeed</a>` : ''}</div>
       ${cleanNotes(l) ? `<div class="notes">${linkify(cleanNotes(l))}</div>` : ''}
       <div class="more">
         ${extra ? `<div class="kv">${extra}</div>` : ''}
@@ -1010,7 +1012,7 @@ $('w_since').addEventListener('change', async (e) => { const v = e.target.value;
 const tsIso = (v) => !v ? '' : typeof v === 'string' ? v : typeof v.toDate === 'function' ? v.toDate().toISOString() : v.seconds ? new Date(v.seconds * 1000).toISOString() : '';
 async function patchLead(id, patch) { try { await fs.updateDoc(docRef(id), { ...patch, updatedAt: fs.serverTimestamp() }); toast('Saved'); } catch (e) { toast('Could not save. ' + friendlyError(e)); } }
 [$('leadList'), $('activeList'), $('webList')].forEach((list) => {
-list.addEventListener('change', (e) => { const id = e.target.dataset.stage; if (!id) return; const patch = { status: e.target.value }; if (!CLOSED.includes(e.target.value)) patch.next = addDays(2); const cur = leads.find((x) => x.id === id); if (cur && cur.wasStatus) patch.wasStatus = ''; if (cur && cur.tracked && CLOSED.includes(e.target.value)) { patch.tracked = false; patch.trackedAt = null; } e.target.blur(); patchLead(id, patch); });
+list.addEventListener('change', (e) => { const id = e.target.dataset.stage; if (!id) return; const patch = { status: e.target.value }; if (!CLOSED.includes(e.target.value)) patch.next = addDays(2); const cur = leads.find((x) => x.id === id); if (cur && cur.wasStatus) patch.wasStatus = ''; if (cur && cur.attn) patch.attn = false; if (cur && cur.tracked && CLOSED.includes(e.target.value)) { patch.tracked = false; patch.trackedAt = null; } e.target.blur(); patchLead(id, patch); });
 list.addEventListener('click', async (e) => {
   const sent = e.target.closest('a[data-texted]');
   if (sent) {
@@ -1026,6 +1028,7 @@ list.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.open) { b.closest('.ld').classList.toggle('open'); if (renderPending) renderLeads(); return; }
   if (d.track) { const l = leads.find((x) => x.id === d.track) || {}; const toActive = !l.tracked; const patch = { tracked: toActive, trackedAt: toActive ? new Date().toISOString() : null }; if (toActive) { patch.status = ACTIVE_STAGES[0]; patch.next = addDays(2); } if (!toActive && ACTIVE_STAGES.includes(l.status) && !STAGES.includes(l.status)) patch.status = 'Interested'; patchLead(d.track, patch); return; }
+  if (d.seen) { patchLead(d.seen, { attn: false }); return; }
   if (d.merge) {
     const me = leads.find((x) => x.id === d.merge), val = b.closest('.ld').querySelector('[data-mergeinto]').value.trim();
     const other = leads.find((x) => x.id !== d.merge && x.type !== 'Service inquiry' && mergeLabel(x) === val);
