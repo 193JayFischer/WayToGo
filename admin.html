@@ -165,7 +165,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07b</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -376,6 +376,7 @@
   </section>
 
 </main>
+<datalist id="mergeNames"></datalist>
 <div class="toast" id="toast">Copied</div>
 
 <script src="config.js?v=3"></script>
@@ -778,7 +779,7 @@ const isBlank = (v) => v === '' || v == null || (Array.isArray(v) && !v.length);
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const latest = (l) => [l.appliedAgainAt, l.appliedAt, l.createdAt].filter(Boolean).sort().pop() || '';
 // p = the card that stays (the earlier one), w = the record being folded into it.
-function mergePatch(p, w) {
+function mergePatch(p, w, manual) {
   const patch = {}; const wWeb = w.type === 'Driver application', wp = last10(w.phone), when = fmtDay(w.createdAt);
   Object.keys(w).forEach((k) => { if (KEEP_MINE.has(k) || isBlank(w[k])) return; if (wWeb || isBlank(p[k])) patch[k] = w[k]; });
   if (wp && (wWeb || !last10(p.phone))) patch.phone = `${wp.slice(0, 3)}-${wp.slice(3, 6)}-${wp.slice(6)}`;
@@ -793,14 +794,15 @@ function mergePatch(p, w) {
   // Where the card stands afterwards.
   const pOpenEarly = ['', 'New', 'Texted', 'Left message'].includes(p.status || ''), wFresh = !w.status || w.status === 'New';
   const cameAfter = (w.createdAt || '') > (p.updatedAt || p.createdAt || ''); // arrived after this card was last touched
-  if (w.tracked && !p.tracked) { patch.tracked = true; patch.trackedAt = w.trackedAt || new Date().toISOString(); patch.status = w.status; if (w.next) patch.next = w.next; }
+  if (w.tracked && !p.tracked) { patch.tracked = true; patch.trackedAt = w.trackedAt || new Date().toISOString(); patch.status = w.status || ACTIVE_STAGES[0]; if (w.next) patch.next = w.next; }
+  else if (manual) { if (!p.tracked && (w.updatedAt || w.createdAt || '') > (p.updatedAt || p.createdAt || '')) { patch.status = w.status || 'New'; patch.next = w.next || ''; } } // you combined them by hand: the card you touched last keeps its stage
   else if (!wFresh && pOpenEarly && !p.tracked) { patch.status = w.status; if (w.next) patch.next = w.next; } // two old cards for one person: keep the one that was worked further
   else if (cameAfter && wFresh && !p.tracked) {
     if (!wWeb) patch.appliedAgainAt = w.createdAt;
     if (REVIVE.includes(p.status)) { patch.wasStatus = p.status; note = `Was marked ${p.status}. ` + note; patch.status = wWeb ? 'Application in' : 'Applied again'; patch.next = today(); }
     else if (!CLOSED.includes(p.status)) { if (wWeb && ['', 'New', 'Texted', 'Left message'].includes(patch.status || p.status || '')) patch.status = 'Application in'; if (Date.now() - new Date(w.createdAt).getTime() < 3 * 86400000) patch.next = today(); } // only a recent application asks for a follow-up today
   }
-  patch.notes = [cleanNotes(p), note].filter(Boolean).join(' ');
+  patch.notes = cleanNotes(p).includes(note) ? cleanNotes(p) : [cleanNotes(p), note].filter(Boolean).join(' ');
   return patch;
 }
 async function mergeDupes() {
@@ -951,9 +953,26 @@ function renderLeadsNow() {
   const addedAt = (l) => l.trackedAt || tsIso(l.updatedAt) || tsIso(l.createdAt) || ''; const aq = $('a_q').value.trim().toLowerCase(); const active = leads.filter((l) => l.tracked && (!aq || [l.fullName, l.phone, l.email, l.city, l.notes, l.adminNotes, l.status].join(' ').toLowerCase().includes(aq))).sort((a, b) => addedAt(b).localeCompare(addedAt(a)));
   $('activeCount').textContent = leads.filter((l) => l.tracked).length;
   $('activeList').innerHTML = active.length ? active.map((l) => cardHtml(l, isDup)).join('') : `<div class="empty">${aq ? 'No one on Active matches that search.' : 'Nothing here yet. Open Leads and tap Move to Active on anyone worth following up.'}</div>`;
+  buildLookMap(); $('mergeNames').innerHTML = leads.filter((x) => x.type !== 'Service inquiry').map((x) => `<option value="${esc(mergeLabel(x))}"></option>`).join('');
   renderWeb(isDup);
   if (!rows.length) { $('leadList').innerHTML = `<div class="empty">${leads.length ? 'No leads match these filters. Website applicants are on the Website tab and people you moved to Active are on the Active tab.' : 'No leads yet. Website applications show up here automatically. Add anyone else with the form above.'}</div>`; return; }
   $('leadList').innerHTML = rows.map((l) => cardHtml(l, isDup)).join('');
+}
+// Cards that are probably the same person but did not match exactly (nickname, typo, changed number).
+const tabOf = (l) => (l.tracked ? 'Active' : l.type === 'Driver application' ? 'Website' : 'Leads');
+const mergeLabel = (l) => `${l.fullName || '(no name)'} · ${l.phone || 'no phone'} · ${tabOf(l)}`;
+const editDist1 = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
+const NICK = { bob: 'robert', rob: 'robert', bill: 'william', will: 'william', jim: 'james', jack: 'john', tony: 'anthony', liz: 'elizabeth', beth: 'elizabeth', betty: 'elizabeth', dick: 'richard', peggy: 'margaret', ted: 'edward', ned: 'edward', cathy: 'katherine', kathy: 'catherine', gene: 'eugene', hank: 'henry', harry: 'henry', sandy: 'alexander', lisa: 'elizabeth', pepe: 'jose', paco: 'francisco', pancho: 'francisco', chuy: 'jesus', lupe: 'guadalupe', nacho: 'ignacio', beto: 'roberto' };
+let lookMap = {};
+function buildLookMap() {
+  lookMap = {}; const ppl = leads.filter((l) => l.type !== 'Service inquiry').map((l) => { const t = String(l.fullName || '').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean); const d = String(l.phone || '').replace(/\D/g, ''); return { l, f: t[0] || '', la: t.length > 1 ? t[t.length - 1] : '', p7: d.length >= 7 ? d.slice(-7) : '', em: String(l.email || '').toLowerCase() }; });
+  for (let i = 0; i < ppl.length; i++) for (let j = i + 1; j < ppl.length; j++) {
+    const a = ppl[i], b = ppl[j]; if (lookMap[a.l.id] && lookMap[b.l.id]) continue;
+    const sameLast = a.la && a.la === b.la, sameFirst = a.f && a.f === b.f;
+    const nick = NICK[a.f] === b.f || NICK[b.f] === a.f;
+    const hit = (sameLast && a.f.length >= 2 && b.f.length >= 2 && (a.f.slice(0, 2) === b.f.slice(0, 2) || nick)) || (sameFirst && a.la.length > 3 && b.la.length > 3 && editDist1(a.la, b.la)) || (a.p7 && a.p7 === b.p7 && (sameFirst || sameLast)) || (a.em && a.em === b.em && !/indeedemail\.com$/.test(a.em)) || (sameFirst && (!a.la || !b.la) && a.p7 && a.p7 === b.p7);
+    if (hit) { if (!lookMap[a.l.id]) lookMap[a.l.id] = b.l; if (!lookMap[b.l.id]) lookMap[b.l.id] = a.l; }
+  }
 }
 function cardHtml(l, isDup) {
   const t = today();
@@ -964,7 +983,7 @@ function cardHtml(l, isDup) {
       <div><div class="who">${esc(l.fullName || '(no name)')}</div>
       ${locLine(l)}
       ${l.phone ? `<div class="tel">📞 <span class="num" title="Click to select the number">${esc(l.phone)}</span> <a class="btn sm" href="${smsLink(l)}" data-texted="${l.id}">${textStep.id === l.id ? 'Copy message' : 'Text'}</a> <a class="btn outline sm" href="${leadWaLink(l)}" target="_blank" rel="noopener" data-texted="${l.id}">WhatsApp</a>${l.textedAt ? ` <span class="texted">✓ Texted ${new Date(l.textedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>` : ''}</div>` : `<div class="tel none">📞 No phone${l.source === 'Indeed' ? ' (see Indeed)' : ''}</div>`}
-      <div class="meta"><span class="chip ${jobOf(l) === 'Fleet technician' ? 'mech' : 'drv'}">${jobOf(l)}</span><span class="chip type ${type === 'Service inquiry' ? 'inq' : type === 'Lead' ? 'lead' : ''}">${esc(type)}</span><span class="chip">${esc(l.source || 'Website')}</span>${l.appliedAgainAt ? `<span class="chip again">↩ Applied again ${fmtDay(l.appliedAgainAt)}${l.wasStatus ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.appliedAt ? `<span class="chip via">✓ Application in ${fmtDay(l.appliedAt)}${l.wasStatus && !l.appliedAgainAt ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.cdlEligible === 'No' ? '<span class="chip warn">No CDL proof</span>' : l.cdlEligible === 'Not sure' ? '<span class="chip warn">CDL proof: not sure</span>' : ''}${l.via ? `<span class="chip via">via ${esc(String(l.via).replace(/^./, (c) => c.toUpperCase()))}</span>` : ''}${isDup(l) ? '<span class="chip dup">Possible duplicate</span>' : ''}${lic ? `<span class="chip">${esc(lic)}</span>` : ''}${l.organization ? `<span>${esc(l.organization)}</span>` : ''}<span>${fmt(l.createdAt)}</span>${l.next ? `<span>Follow up ${esc(l.next)}${l.next <= t && !closed ? ' (due)' : ''}</span>` : ''}</div></div>
+      <div class="meta"><span class="chip ${jobOf(l) === 'Fleet technician' ? 'mech' : 'drv'}">${jobOf(l)}</span><span class="chip type ${type === 'Service inquiry' ? 'inq' : type === 'Lead' ? 'lead' : ''}">${esc(type)}</span><span class="chip">${esc(l.source || 'Website')}</span>${l.appliedAgainAt ? `<span class="chip again">↩ Applied again ${fmtDay(l.appliedAgainAt)}${l.wasStatus ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.appliedAt ? `<span class="chip via">✓ Application in ${fmtDay(l.appliedAt)}${l.wasStatus && !l.appliedAgainAt ? ' · was ' + esc(l.wasStatus) : ''}</span>` : ''}${l.cdlEligible === 'No' ? '<span class="chip warn">No CDL proof</span>' : l.cdlEligible === 'Not sure' ? '<span class="chip warn">CDL proof: not sure</span>' : ''}${l.via ? `<span class="chip via">via ${esc(String(l.via).replace(/^./, (c) => c.toUpperCase()))}</span>` : ''}${lookMap[l.id] ? `<span class="chip warn">Possible double: ${esc(lookMap[l.id].fullName || '')} (${tabOf(lookMap[l.id])})</span>` : isDup(l) ? '<span class="chip dup">Possible duplicate</span>' : ''}${lic ? `<span class="chip">${esc(lic)}</span>` : ''}${l.organization ? `<span>${esc(l.organization)}</span>` : ''}<span>${fmt(l.createdAt)}</span>${l.next ? `<span>Follow up ${esc(l.next)}${l.next <= t && !closed ? ' (due)' : ''}</span>` : ''}</div></div>
       <div class="ctl"><select data-stage="${l.id}">${opts(l.tracked ? ACTIVE_STAGES.concat(['Not now']) : STAGES, l.status || (l.tracked ? ACTIVE_STAGES[0] : 'New'))}</select><button class="btn outline sm" data-open="${l.id}" type="button">Details</button><button class="btn ${l.tracked ? 'green' : 'blue'} sm" data-track="${l.id}" type="button">${l.tracked ? (l.type === 'Driver application' ? 'Back to Website' : 'Back to Leads') : 'Move to Active'}</button>${l.indeedId ? `<a class="btn outline sm" href="https://account.indeed.com/o/myaccess/switch/confirm?employerId=1fb47a09cf9a8c0a7b43cc05a95deb64&continue=https%3A%2F%2Femployers.indeed.com%2Fcandidates%2Fview%3Fid%3D${esc(l.indeedId)}" target="_blank" rel="noopener">Open in Indeed</a>` : l.source === 'Indeed' ? `<a class="btn outline sm" href="https://employers.indeed.com/candidates?id=dc4de1264186&statusName=All" target="_blank" rel="noopener">Find in Indeed</a>` : ''}</div>
       ${cleanNotes(l) ? `<div class="notes">${linkify(cleanNotes(l))}</div>` : ''}
       <div class="more">
@@ -981,6 +1000,7 @@ function cardHtml(l, isDup) {
         </div>
         <div class="rowx"><button class="btn sm" data-save="${l.id}" type="button">Save</button><button class="btn outline sm" data-copydm="${l.id}" type="button">Copy follow-up text</button>${l.email ? `<a class="btn outline sm" href="mailto:${esc(l.email)}">Email</a>` : ''}<button class="btn danger sm" data-del="${l.id}" type="button">Delete</button>
         <span class="confirm" data-confirm="${l.id}">Delete ${esc(l.fullName || 'this lead')}? <button class="btn danger sm" data-delyes="${l.id}" type="button">Yes, delete</button><button class="btn outline sm" data-delno="${l.id}" type="button">Keep</button></span></div>
+        <div class="rowx" style="margin-top:10px"><input list="mergeNames" data-mergeinto placeholder="Same person as another card? Type their name" value="${lookMap[l.id] ? esc(mergeLabel(lookMap[l.id])) : ''}" style="flex:1 1 260px"><button class="btn outline sm" data-merge="${l.id}" type="button">Combine into one card</button></div>
       </div></div>`; }
 }
 document.querySelectorAll('[data-trk]').forEach((b) => b.addEventListener('click', () => { trkWhich = b.dataset.trk; try { localStorage.setItem('wtg.trk', trkWhich); } catch (e) {} renderTrk(); }));
@@ -1006,6 +1026,16 @@ list.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.open) { b.closest('.ld').classList.toggle('open'); if (renderPending) renderLeads(); return; }
   if (d.track) { const l = leads.find((x) => x.id === d.track) || {}; const toActive = !l.tracked; const patch = { tracked: toActive, trackedAt: toActive ? new Date().toISOString() : null }; if (toActive) { patch.status = ACTIVE_STAGES[0]; patch.next = addDays(2); } if (!toActive && ACTIVE_STAGES.includes(l.status) && !STAGES.includes(l.status)) patch.status = 'Interested'; patchLead(d.track, patch); return; }
+  if (d.merge) {
+    const me = leads.find((x) => x.id === d.merge), val = b.closest('.ld').querySelector('[data-mergeinto]').value.trim();
+    const other = leads.find((x) => x.id !== d.merge && x.type !== 'Service inquiry' && mergeLabel(x) === val);
+    if (!me || !other) { toast('Pick the other card from the list that appears as you type.', 4000); return; }
+    const [p, w] = (me.createdAt || '') <= (other.createdAt || '') ? [me, other] : [other, me];
+    if (!window.confirm(`Combine "${w.fullName}" (${tabOf(w)}) and "${p.fullName}" (${tabOf(p)}) into one card? Notes and details from both are kept.`)) return;
+    merging = true; // hold the automatic pass until both records are written
+    try { const patch = mergePatch(p, w, true); await fs.updateDoc(docRef(p.id), { ...patch, updatedAt: fs.serverTimestamp() }); await fs.updateDoc(docRef(w.id), { mergedInto: p.id, updatedAt: fs.serverTimestamp() }); toast('Combined into one card', 3000); } catch (err) { toast('Could not combine. ' + friendlyError(err), 4000); } finally { merging = false; }
+    return;
+  }
   if (d.save) { const card = b.closest('.ld'); const patch = {}; card.querySelectorAll('[data-f]').forEach((el) => { patch[el.dataset.f] = el.value.trim(); }); if ('indeedId' in patch) patch.indeedId = indeedIdFrom(patch.indeedId); card.classList.remove('open'); await patchLead(d.save, patch); if (renderPending) renderLeads(); return; }
   if (d.copydm) { const l = leads.find((x) => x.id === d.copydm); const tpl = ($('tpl_follow') ? $('tpl_follow').value : TPLS().find((t) => t.k === 'follow').text).replace('[NAME]', (l.fullName || '').split(' ')[0] || 'there'); copyText(tpl); return; }
   if (d.del) { b.closest('.ld').querySelector(`[data-confirm="${d.del}"]`).classList.add('on'); return; }
