@@ -57,6 +57,24 @@
     .ld.new { border-left-color: var(--blue); }
     .ld.fresh { border-left-color: var(--yellow); }
     .ld.cold { opacity: .6; }
+    .alsec { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+    .alsec + .alsec { margin-top: 12px; }
+    .alhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; padding: 12px 14px; background: #f7f9fb; border: 0; font: inherit; font-weight: 800; font-size: 1rem; text-align: left; cursor: pointer; }
+    .alhead .cnt { background: var(--blue); color: #fff; border-radius: 999px; font-size: .75rem; padding: 1px 8px; font-weight: 700; }
+    .alhead .tot { color: var(--muted); font-weight: 500; font-size: .85rem; }
+    .alhead .act { margin-left: auto; font-size: .8rem; font-weight: 700; color: var(--blue); }
+    .alhead .car { color: var(--muted); font-size: .8rem; }
+    .al { padding: 12px 14px 12px 30px; border-top: 1px solid var(--line); position: relative; }
+    .al.unread { background: #f3f9ff; }
+    .al.unread::before { content: ""; position: absolute; left: 12px; top: 18px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+    .al .alt { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .al .alt b { font-size: 1rem; overflow-wrap: anywhere; }
+    .al .alt time { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+    .al .albody { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; line-height: 1.45; }
+    .al .albtn { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .al .albtn button { font: inherit; font-size: .8rem; font-weight: 700; background: none; border: 0; padding: 0; color: var(--blue); cursor: pointer; }
+    .al .albtn button.del { color: var(--muted); }
+    .almore { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; font-weight: 700; color: var(--blue); cursor: pointer; }
     .ld.attn { border-left-color: #7c3aed; box-shadow: 0 0 0 2px #ede3ff; }
     .cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; }
     .cmp th, .cmp td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -166,7 +184,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.07d</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10a</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -176,6 +194,7 @@
       <button role="tab" data-tab="posts" aria-selected="false">Posts</button>
       <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
       <button role="tab" data-tab="routine" aria-selected="false">Routine</button>
+      <button role="tab" data-tab="alerts" aria-selected="false">Alerts<span class="n" id="alertCount" style="display:none">0</span></button>
     </nav>
   </div>
 </header>
@@ -376,6 +395,21 @@
     </div>
   </section>
 
+  <!-- ALERTS -->
+  <section class="view" id="view-alerts">
+    <div class="panel">
+      <span class="eyebrow">From your Claude tasks</span>
+      <h2>Alerts</h2>
+      <p class="note">Every notification and update from the tasks Claude runs for you lands here, grouped by kind, newest first. A blue dot means you have not read it yet.</p>
+      <div class="filters" style="align-items:center">
+        <button class="btn sm" data-alf="all" type="button">All</button>
+        <button class="btn outline sm" data-alf="unread" type="button">Unread</button>
+        <button class="btn outline sm" id="alReadAll" type="button" style="margin-left:auto">Mark everything read</button>
+      </div>
+      <div id="alertList"><div class="empty">Loading...</div></div>
+    </div>
+  </section>
+
 </main>
 <datalist id="mergeNames"></datalist>
 <div class="toast" id="toast">Copied</div>
@@ -403,7 +437,7 @@ const APPLY_URL = SITE + 'apply.html';
 
 /* ---------- tabs ---------- */
 const tabs = [...document.querySelectorAll('#tabs button')];
-function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} if (name === 'track') renderTrk(); }
+function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine', 'alerts'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} if (name === 'track') renderTrk(); }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
 /* ---------- constants ---------- */
@@ -841,7 +875,8 @@ function fmt(iso) { if (!iso) return ''; const d = new Date(iso); return isNaN(d
 function startListening() {
   const q = fs.query(col, fs.orderBy('createdAt', 'desc'));
   unsubs.push(fs.onSnapshot(q, (snap) => {
-    leads = snap.docs.map((d) => { const o = d.data(); return { ...o, id: d.id, createdAt: tsToIso(o.createdAt), updatedAt: tsToIso(o.updatedAt) }; }).filter((l) => !l.mergedInto);
+    leads = snap.docs.map((d) => { const o = d.data(); return { ...o, id: d.id, createdAt: tsToIso(o.createdAt), updatedAt: tsToIso(o.updatedAt) }; });
+    alerts = leads.filter((l) => l.type === 'Alert'); leads = leads.filter((l) => l.type !== 'Alert' && !l.mergedInto); renderAlerts();
     applyIndeedFix(); mergeDupes();
     $('leads-error').style.display = 'none';
     renderLeads();
@@ -864,7 +899,7 @@ function setSignedIn(user) {
   $('login').style.display = on ? 'none' : 'block';
   $('tabs').style.display = on ? 'flex' : 'none';
   $('logout').style.display = on ? 'inline-flex' : 'none';
-  ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine'].forEach((v) => $('view-' + v).classList.remove('on'));
+  ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine', 'alerts'].forEach((v) => $('view-' + v).classList.remove('on'));
   if (on) { let t = 'leads'; try { t = localStorage.getItem('wtg.tab') || 'leads'; } catch (e) {} showTab(t); stopListening(); startListening(); }
   else stopListening();
 }
@@ -900,6 +935,29 @@ function renderLeads() {
 }
 // When the user finishes with a dropdown or field, apply any render that was held back.
 document.addEventListener('focusout', (e) => { const inLists = (el) => el && ($('leadList').contains(el) || $('activeList').contains(el) || $('webList').contains(el)); if (renderPending && inLists(e.target)) setTimeout(() => { if (renderPending) renderLeads(); }, 150); });
+// Alerts tab: notifications posted by Claude tasks. Each one is a record with type 'Alert' in the same
+// collection as leads (title in fullName, text in body, kind + kindLabel for grouping); never shown as a lead.
+let alerts = [], alFilter = 'all', alClosed = {}, alMore = {};
+try { alFilter = localStorage.getItem('wtg.alf') === 'unread' ? 'unread' : 'all'; alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
+const AL_LIMIT = 15;
+const alWhen = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; const day = ymd(d) === today() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return day + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+const alKind = (a) => String(a.kind || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'general';
+const alLabel = (a) => String(a.kindLabel || '').trim() || alKind(a).replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+function renderAlerts() {
+  const unread = alerts.filter((a) => !a.read).length; const badge = $('alertCount'); badge.textContent = unread; badge.style.display = unread ? '' : 'none';
+  document.querySelectorAll('[data-alf]').forEach((b) => b.classList.toggle('outline', b.dataset.alf !== alFilter));
+  $('alReadAll').style.display = unread ? '' : 'none';
+  const groups = {}; alerts.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).forEach((a) => { const k = alKind(a); (groups[k] = groups[k] || { k, label: alLabel(a), items: [] }).items.push(a); });
+  const secs = Object.values(groups).sort((a, b) => (b.items[0].createdAt || '').localeCompare(a.items[0].createdAt || ''));
+  if (!alerts.length) { $('alertList').innerHTML = '<div class="empty">No alerts yet. When one of your Claude tasks has something to report, it shows up here.</div>'; return; }
+  const html = secs.map((g) => {
+    const un = g.items.filter((a) => !a.read).length, shown = alFilter === 'unread' ? g.items.filter((a) => !a.read) : g.items;
+    if (alFilter === 'unread' && !shown.length) return '';
+    const closed = !!alClosed[g.k], list = alMore[g.k] ? shown : shown.slice(0, AL_LIMIT);
+    return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(g.k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(g.label)}${un ? `<span class="cnt">${un} new</span>` : ''}<span class="tot">${g.items.length} total · last ${esc(alWhen(g.items[0].createdAt))}</span>${un ? `<span class="act" data-alreadkind="${esc(g.k)}">Mark all read</span>` : ''}</button>${closed ? '' : list.map((a) => `<div class="al ${a.read ? '' : 'unread'}" data-id="${a.id}"><div class="alt"><b>${esc(a.fullName || '(no title)')}</b><time>${esc(alWhen(a.createdAt))}</time></div>${a.body ? `<div class="albody">${linkify(a.body)}</div>` : ''}<div class="albtn"><button type="button" data-alread="${a.id}">${a.read ? 'Mark unread' : 'Mark read'}</button><button type="button" class="del" data-aldel="${a.id}">Delete</button></div></div>`).join('') + (shown.length > list.length ? `<button class="almore" type="button" data-almore="${esc(g.k)}">Show ${shown.length - list.length} older</button>` : '')}</div>`;
+  }).join('');
+  $('alertList').innerHTML = html || '<div class="empty">Nothing unread. Switch to All to see past alerts.</div>';
+}
 // Tracking tab: shows the call-tracking pages inside the hub. Addresses live in settings/tracking.
 const TRK_DEFAULT = { test: '', calls: '' };
 let trk = { ...TRK_DEFAULT }, trkWhich = 'test', trkShown = '';
@@ -1005,6 +1063,17 @@ function cardHtml(l, isDup) {
         <div class="rowx" style="margin-top:10px"><input list="mergeNames" data-mergeinto placeholder="Same person as another card? Type their name" value="${lookMap[l.id] ? esc(mergeLabel(lookMap[l.id])) : ''}" style="flex:1 1 260px"><button class="btn outline sm" data-merge="${l.id}" type="button">Combine into one card</button></div>
       </div></div>`; }
 }
+document.querySelectorAll('[data-alf]').forEach((b) => b.addEventListener('click', () => { alFilter = b.dataset.alf; try { localStorage.setItem('wtg.alf', alFilter); } catch (e) {} renderAlerts(); }));
+const alSet = (id, read) => fs.updateDoc(docRef(id), { read, updatedAt: fs.serverTimestamp() }).catch((err) => toast('Could not save. ' + friendlyError(err)));
+$('alReadAll').addEventListener('click', () => { alerts.filter((a) => !a.read).forEach((a) => alSet(a.id, true)); });
+$('alertList').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-alreadkind], [data-alread], [data-aldel], [data-almore], [data-alsec]'); if (!t) return; const d = t.dataset;
+  if (d.alreadkind) { e.stopPropagation(); alerts.filter((a) => !a.read && alKind(a) === d.alreadkind).forEach((a) => alSet(a.id, true)); return; }
+  if (d.alread) { const a = alerts.find((x) => x.id === d.alread); if (a) alSet(a.id, !a.read); return; }
+  if (d.aldel) { if (!window.confirm('Delete this alert?')) return; try { await fs.deleteDoc(docRef(d.aldel)); } catch (err) { toast('Could not delete. ' + friendlyError(err)); } return; }
+  if (d.almore) { alMore[d.almore] = true; renderAlerts(); return; }
+  if (d.alsec) { alClosed[d.alsec] = !alClosed[d.alsec]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} renderAlerts(); }
+});
 document.querySelectorAll('[data-trk]').forEach((b) => b.addEventListener('click', () => { trkWhich = b.dataset.trk; try { localStorage.setItem('wtg.trk', trkWhich); } catch (e) {} renderTrk(); }));
 $('trkSave').addEventListener('click', async () => { const t = $('trk_test').value.trim(), c = $('trk_calls').value.trim(); if ((t && !okUrl(t)) || (c && !okUrl(c))) { toast('Addresses must start with https://', 3500); return; } trk = { test: t, calls: c }; renderTrk(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { trkTest: t, trkCalls: c }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
 $('w_since').addEventListener('change', async (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; webSince = v; e.target.blur(); renderLeads(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { webSince: v }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
