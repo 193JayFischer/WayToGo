@@ -192,7 +192,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10c</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10d</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -962,6 +962,7 @@ function allAlerts() {
 function alMarkSeen() { if (!alSeenLoaded) return; const list = allAlerts(); if (list.length && list[0].at > alSeen) { alSeen = list[0].at; fs.setDoc(fs.doc(db, 'settings', 'alerts'), { seenAt: alSeen }, { merge: true }).catch(() => {}); } }
 function alVisit() { alVisitSeen = alSeenLoaded ? alSeen : null; alMarkSeen(); renderAlerts(); }
 function alRules(r) {
+  if (Array.isArray(line.rulesText) && line.rulesText.length) return line.rulesText.map((t) => `<div>${esc(t)}</div>`).join(''); // the phone line's own wording, shown as it is
   if (!r) return '';
   if (r.on === 0 || r.on === false) return '<div>Bus alerts are switched off on the phone line right now.</div>';
   const out = [];
@@ -976,7 +977,7 @@ function renderAlerts() {
   // status of the phone line
   const st = $('alStatus'), when = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
   const kept = line.ok ? ` Showing the list from ${when(line.gotAt)}.` : '';
-  if (line.err === 'forbidden') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>The phone line says this login is not allowed to see bus alerts.' + esc(kept); }
+  if (line.err === 'forbidden') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>The phone line says this login' + (hubUser && hubUser.email ? ' (' + esc(hubUser.email) + ')' : '') + ' is not allowed to see bus alerts.' + esc(kept); }
   else if (line.err === 'login') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>The phone line did not accept this login. Log out and log in again.' + esc(kept); }
   else if (line.err === 'unreachable') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>Could not reach the phone line. Trying again.' + esc(kept); }
   else if (line.ok) { st.className = 'alstatus'; st.innerHTML = `<span class="dot"></span>Phone line checked at ${esc(when(line.checkedAt))}.`; }
@@ -993,7 +994,7 @@ function renderAlerts() {
     const waiting = isBus && !line.ok; // no answer from the phone line yet, so say nothing about today
     const body = closed ? '' : days.map((d) => { const rows = items.filter((x) => x.day === d);
       return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop"><span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}</div>${x.msg ? `<div class="almsg">${esc(x.msg)}</div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
-    }).join('') + (isBus && line.rules ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
+    }).join('') + (isBus && (line.rules || line.rulesText) ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
     return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(names[k])}${n ? `<span class="cnt">${n} new</span>` : ''}<span class="tot">${waiting ? '' : `${tToday} today · ${items.length} in the last ${AL_DAYS} days`}</span></button>${body}</div>`;
   }).join('');
 }
@@ -1005,7 +1006,7 @@ async function alFetch() {
     if (res.status === 403) line.err = 'forbidden';
     else if (res.status === 401) line.err = 'login';
     else if (!res.ok) throw new Error('http ' + res.status);
-    else { const j = await res.json(); line.alerts = Array.isArray(j.alerts) ? j.alerts : []; line.sections = (j.sections && typeof j.sections === 'object') ? j.sections : {}; line.rules = j.rules || null; line.ok = true; line.err = ''; line.gotAt = Date.now(); }
+    else { const j = await res.json(); line.alerts = Array.isArray(j.alerts) ? j.alerts : []; line.sections = (j.sections && typeof j.sections === 'object') ? j.sections : {}; line.rules = j.rules || null; line.rulesText = Array.isArray(j.rulesText) ? j.rulesText.map(String) : null; line.ok = true; line.err = ''; line.gotAt = Date.now(); }
   } catch (e) { line.err = 'unreachable'; } // keep the last good list on screen
   line.checkedAt = Date.now(); alBusy = false;
   if (alOnScreen()) alMarkSeen();
