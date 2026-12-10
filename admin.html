@@ -79,7 +79,6 @@
     .al .alk.offcourse { background: #fde8e8; color: #8a1c1c; }
     .al .alnew { font-size: .7rem; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: .05em; }
     .al .almsg { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
-    .al .altitle { font-weight: 800; overflow-wrap: anywhere; }
     .alrules { padding: 12px 14px; border-top: 1px solid var(--line); background: #fcfcfd; font-size: .88rem; color: #444; }
     .alrules b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
     .alrules div + div { margin-top: 2px; }
@@ -193,7 +192,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10b</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10c</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -407,9 +406,9 @@
   <!-- ALERTS -->
   <section class="view" id="view-alerts">
     <div class="panel">
-      <span class="eyebrow">From your Claude tasks</span>
+      <span class="eyebrow">From the phone line</span>
       <h2>Alerts</h2>
-      <p class="note">Every alert and update from the tasks Claude runs for you, one section per kind. Today is on top, then the last 7 days. The hub checks for new ones about every 30 seconds.</p>
+      <p class="note">Alerts from the phone line. Each kind has its own section: late starts and buses going off course today, punch-ins and others as they are added. Today is on top, then the last 7 days. The hub checks for new ones about every 30 seconds.</p>
       <div class="alstatus" id="alStatus"></div>
       <div id="alertList"></div>
     </div>
@@ -881,7 +880,7 @@ function startListening() {
   const q = fs.query(col, fs.orderBy('createdAt', 'desc'));
   unsubs.push(fs.onSnapshot(q, (snap) => {
     leads = snap.docs.map((d) => { const o = d.data(); return { ...o, id: d.id, createdAt: tsToIso(o.createdAt), updatedAt: tsToIso(o.updatedAt) }; });
-    alerts = leads.filter((l) => l.type === 'Alert'); leads = leads.filter((l) => l.type !== 'Alert' && !l.mergedInto); renderAlerts();
+    leads = leads.filter((l) => l.type !== 'Alert' && !l.mergedInto); // old 'Alert' records are not leads and are no longer shown anywhere
     applyIndeedFix(); mergeDupes();
     $('leads-error').style.display = 'none';
     renderLeads();
@@ -941,27 +940,23 @@ function renderLeads() {
 }
 // When the user finishes with a dropdown or field, apply any render that was held back.
 document.addEventListener('focusout', (e) => { const inLists = (el) => el && ($('leadList').contains(el) || $('activeList').contains(el) || $('webList').contains(el)); if (renderPending && inLists(e.target)) setTimeout(() => { if (renderPending) renderLeads(); }, 150); });
-// Alerts tab. One section per kind of alert. Two sources, shown together:
-//  1. The parent bus phone line (a Cloudflare Worker). The hub asks it about every 30 seconds and proves who
-//     is asking with the signed-in admin's Firebase ID token. No password, key or secret is stored here.
-//  2. Records with type 'Alert' in the hub's own database, posted by Claude tasks (the Indeed pickup, for one).
-// A section the hub has never seen before simply appears, so new kinds need no change to this tab.
+// Alerts tab. One section per kind of alert, all of it from the parent bus phone line (a Cloudflare Worker).
+// The hub asks it about every 30 seconds and proves who is asking with the signed-in admin's Firebase ID token.
+// No password, key or secret is stored here. A section the hub has never seen before simply appears, so new
+// kinds (punch-ins, renewals and so on) need no change to this tab.
 const BUSLINE_ALERTS = 'https://waytogo-busline.drive-531.workers.dev/hub/alerts?days=7';
 const NY = 'America/New_York', AL_DAYS = 7;
 const nyDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const nyTime = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' }); };
-const alKind = (a) => String(a.kind || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'general';
 const alWord = (k) => String(k || '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
-let alerts = [];                                                                  // from the hub's database
 let line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; // from the phone line
 let hubUser = null, alSeen = '', alSeenLoaded = false, alVisitSeen = null, alClosed = {}, alTimer = null, alBusy = false;
 try { alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
 const alOnScreen = () => $('view-alerts').classList.contains('on') && !document.hidden;
 function allAlerts() {
   const cutDay = nyDay(new Date(Date.now() - AL_DAYS * 86400000));
-  const a = line.alerts.map((x) => ({ key: 'L' + x.id, at: String(x.at || ''), day: x.day || nyDay(new Date(x.at)), section: String(x.section || 'other'), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || ''), src: 'line' }));
-  const b = alerts.filter((h) => alKind(h) !== 'hub-updates').map((h) => ({ key: 'H' + h.id, at: String(h.createdAt || ''), day: nyDay(new Date(h.createdAt)), section: alKind(h), label: String(h.kindLabel || '').trim(), kind: '', title: String(h.fullName || ''), msg: String(h.body || ''), src: 'hub' }));
-  return a.concat(b).filter((x) => x.at && x.day >= cutDay).sort((p, q) => q.at.localeCompare(p.at));
+  return line.alerts.map((x) => ({ key: 'L' + x.id, at: String(x.at || ''), day: x.day || nyDay(new Date(x.at)), section: String(x.section || 'other'), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || '') }))
+    .filter((x) => x.at && x.day >= cutDay).sort((p, q) => q.at.localeCompare(p.at));
 }
 // Remember the newest alert that has been on screen, in the admin-only settings, so every computer agrees.
 function alMarkSeen() { if (!alSeenLoaded) return; const list = allAlerts(); if (list.length && list[0].at > alSeen) { alSeen = list[0].at; fs.setDoc(fs.doc(db, 'settings', 'alerts'), { seenAt: alSeen }, { merge: true }).catch(() => {}); } }
@@ -989,7 +984,7 @@ function renderAlerts() {
   // sections: Buses first, then the phone line's others in its order, then anything else by newest alert
   const names = { buses: 'Buses' }; Object.keys(line.sections || {}).forEach((k) => { names[k] = String(line.sections[k] || alWord(k)); });
   const order = ['buses'].concat(Object.keys(line.sections || {}).filter((k) => k !== 'buses'));
-  list.forEach((x) => { if (!names[x.section]) names[x.section] = x.label || alWord(x.section); if (!order.includes(x.section)) order.push(x.section); });
+  list.forEach((x) => { if (!names[x.section]) names[x.section] = alWord(x.section); if (!order.includes(x.section)) order.push(x.section); });
   const mark = alVisitSeen !== null ? alVisitSeen : alSeen;
   const dayName = (d) => (d === todayNY ? 'Today' : (d === ydayNY ? 'Yesterday, ' : '') + new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' }));
   $('alertList').innerHTML = order.map((k) => {
@@ -997,7 +992,7 @@ function renderAlerts() {
     const days = [todayNY].concat(Array.from(new Set(items.map((x) => x.day))).filter((d) => d !== todayNY));
     const waiting = isBus && !line.ok; // no answer from the phone line yet, so say nothing about today
     const body = closed ? '' : days.map((d) => { const rows = items.filter((x) => x.day === d);
-      return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop">${x.src === 'line' ? `<span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>` : `<span class="altitle">${esc(x.title)}</span>`}${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}</div>${x.msg ? `<div class="almsg">${x.src === 'line' ? esc(x.msg) : linkify(x.msg)}</div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
+      return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop"><span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}</div>${x.msg ? `<div class="almsg">${esc(x.msg)}</div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
     }).join('') + (isBus && line.rules ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
     return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(names[k])}${n ? `<span class="cnt">${n} new</span>` : ''}<span class="tot">${waiting ? '' : `${tToday} today · ${items.length} in the last ${AL_DAYS} days`}</span></button>${body}</div>`;
   }).join('');
