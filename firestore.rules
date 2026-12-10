@@ -25,6 +25,27 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Alerts written by Claude scheduled tasks, shown in the hub's Alerts tab.
+    function validAlert() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['section', 'sectionName', 'kind', 'title', 'msg', 'link', 'at'])
+        && d.section is string && d.section.size() > 0 && d.section.size() <= 40
+        && d.sectionName is string && d.sectionName.size() > 0 && d.sectionName.size() <= 60
+        && d.kind is string && d.kind.size() > 0 && d.kind.size() <= 40
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.msg is string && d.msg.size() > 0 && d.msg.size() <= 2000
+        && (!('link' in d) || (d.link is string && d.link.size() <= 500))
+        && d.at is timestamp
+        && d.at <= request.time + duration.value(5, 'm')
+        && d.at >= request.time - duration.value(2, 'd');
+    }
+
+    match /alerts/{id} {
+      // Anyone may add a valid alert. Only the admin may see, change or delete them.
+      allow create: if validAlert();
+      allow read, update, delete: if isAdmin();
+    }
+
     match /settings/{id} {
       allow read, write: if isAdmin();
     }
