@@ -57,24 +57,33 @@
     .ld.new { border-left-color: var(--blue); }
     .ld.fresh { border-left-color: var(--yellow); }
     .ld.cold { opacity: .6; }
+    .alstatus { font-size: .9rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .alstatus.bad { color: #8a1c1c; background: #fde8e8; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+    .alstatus .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; }
+    .alstatus.bad .dot { background: #c62828; }
     .alsec { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
-    .alsec + .alsec { margin-top: 12px; }
-    .alhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; padding: 12px 14px; background: #f7f9fb; border: 0; font: inherit; font-weight: 800; font-size: 1rem; text-align: left; cursor: pointer; }
-    .alhead .cnt { background: var(--blue); color: #fff; border-radius: 999px; font-size: .75rem; padding: 1px 8px; font-weight: 700; }
-    .alhead .tot { color: var(--muted); font-weight: 500; font-size: .85rem; }
-    .alhead .act { margin-left: auto; font-size: .8rem; font-weight: 700; color: var(--blue); }
-    .alhead .car { color: var(--muted); font-size: .8rem; }
-    .al { padding: 12px 14px 12px 30px; border-top: 1px solid var(--line); position: relative; }
-    .al.unread { background: #f3f9ff; }
-    .al.unread::before { content: ""; position: absolute; left: 12px; top: 18px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
-    .al .alt { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-    .al .alt b { font-size: 1rem; overflow-wrap: anywhere; }
-    .al .alt time { color: var(--muted); font-size: .8rem; white-space: nowrap; }
-    .al .albody { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; line-height: 1.45; }
-    .al .albtn { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .al .albtn button { font: inherit; font-size: .8rem; font-weight: 700; background: none; border: 0; padding: 0; color: var(--blue); cursor: pointer; }
-    .al .albtn button.del { color: var(--muted); }
-    .almore { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--line); background: #fff; font: inherit; font-weight: 700; color: var(--blue); cursor: pointer; }
+    .alsec + .alsec { margin-top: 14px; }
+    .alhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; padding: 13px 14px; background: #f7f9fb; border: 0; font: inherit; font-weight: 800; font-size: 1.05rem; text-align: left; cursor: pointer; color: inherit; }
+    .alhead .car { color: var(--muted); font-size: .8rem; width: 12px; }
+    .alhead .cnt { background: var(--blue); color: #fff; border-radius: 999px; font-size: .75rem; padding: 2px 9px; font-weight: 700; }
+    .alhead .tot { color: var(--muted); font-weight: 500; font-size: .85rem; margin-left: auto; }
+    .alday { padding: 9px 14px 7px; border-top: 1px solid var(--line); font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: #fcfcfd; }
+    .alday.today { color: #111; }
+    .alnone { padding: 12px 14px 14px; color: var(--muted); border-top: 1px solid var(--line); }
+    .al { display: grid; grid-template-columns: 74px 1fr; gap: 2px 12px; padding: 11px 14px; border-top: 1px solid var(--line); position: relative; }
+    .al.isnew { background: #f3f9ff; box-shadow: inset 4px 0 0 var(--blue); }
+    .al time { color: var(--muted); font-size: .88rem; font-weight: 600; white-space: nowrap; padding-top: 2px; }
+    .al .altop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .al .alk { font-size: .75rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #fff6bf; color: #6b5600; white-space: nowrap; }
+    .al .alk.late { background: #ffe8d6; color: #8a3d00; }
+    .al .alk.offcourse { background: #fde8e8; color: #8a1c1c; }
+    .al .alnew { font-size: .7rem; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: .05em; }
+    .al .almsg { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+    .al .altitle { font-weight: 800; overflow-wrap: anywhere; }
+    .alrules { padding: 12px 14px; border-top: 1px solid var(--line); background: #fcfcfd; font-size: .88rem; color: #444; }
+    .alrules b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+    .alrules div + div { margin-top: 2px; }
+    @media (max-width: 560px) { .al { grid-template-columns: 1fr; } .al .almsg { grid-column: 1; } .alhead .tot { margin-left: 0; width: 100%; padding-left: 22px; } }
     .ld.attn { border-left-color: #7c3aed; box-shadow: 0 0 0 2px #ede3ff; }
     .cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; }
     .cmp th, .cmp td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -184,7 +193,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10b</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -400,13 +409,9 @@
     <div class="panel">
       <span class="eyebrow">From your Claude tasks</span>
       <h2>Alerts</h2>
-      <p class="note">Every notification and update from the tasks Claude runs for you lands here, grouped by kind, newest first. A blue dot means you have not read it yet.</p>
-      <div class="filters" style="align-items:center">
-        <button class="btn sm" data-alf="all" type="button">All</button>
-        <button class="btn outline sm" data-alf="unread" type="button">Unread</button>
-        <button class="btn outline sm" id="alReadAll" type="button" style="margin-left:auto">Mark everything read</button>
-      </div>
-      <div id="alertList"><div class="empty">Loading...</div></div>
+      <p class="note">Every alert and update from the tasks Claude runs for you, one section per kind. Today is on top, then the last 7 days. The hub checks for new ones about every 30 seconds.</p>
+      <div class="alstatus" id="alStatus"></div>
+      <div id="alertList"></div>
     </div>
   </section>
 
@@ -437,7 +442,7 @@ const APPLY_URL = SITE + 'apply.html';
 
 /* ---------- tabs ---------- */
 const tabs = [...document.querySelectorAll('#tabs button')];
-function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine', 'alerts'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} if (name === 'track') renderTrk(); }
+function showTab(name) { tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name))); ['leads', 'active', 'web', 'track', 'posts', 'setup', 'routine', 'alerts'].forEach((v) => $('view-' + v).classList.toggle('on', v === name)); try { localStorage.setItem('wtg.tab', name); } catch (e) {} if (name === 'track') renderTrk(); if (name === 'alerts') alVisit(); else if (alVisitSeen !== null) { alVisitSeen = null; renderAlerts(); } }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
 /* ---------- constants ---------- */
@@ -889,13 +894,14 @@ function startListening() {
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'checklist'), (snap) => { if (snap.exists()) { checklist = snap.data().done || {}; renderSteps(); } }, () => {}));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'geo'), (snap) => { if (snap.exists()) { geoState.cache = { ...geoState.cache, ...(snap.data().towns2 || {}) }; if ($('leadList').querySelector('.ld')) updateLocLines(); else renderLeads(); } }, () => {}));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'tracking'), (snap) => { if (!snap.exists()) return; const d = snap.data(); trk = { test: okUrl(d.trkTest) ? d.trkTest.trim() : TRK_DEFAULT.test, calls: okUrl(d.trkCalls) ? d.trkCalls.trim() : TRK_DEFAULT.calls }; if ($('view-track').classList.contains('on')) renderTrk(); if (/^\d{4}-\d{2}-\d{2}$/.test(d.webSince || '')) { webSince = d.webSince; renderLeads(); } }, () => {}));
+  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'alerts'), (snap) => { const v = snap.exists() ? String(snap.data().seenAt || '') : ''; if (v > alSeen) alSeen = v; const first = !alSeenLoaded; alSeenLoaded = true; if (alOnScreen()) { if (first) alVisitSeen = alSeen; alMarkSeen(); } renderAlerts(); }, () => { alSeenLoaded = true; renderAlerts(); }));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'routine'), (snap) => { if (snap.exists()) { const r = snap.data(); routine = { week: r.week || '', done: r.done || {} }; } renderRoutine(); }, () => {}));
 }
 function stopListening() { unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = []; }
 
 /* ---------- auth ---------- */
 function setSignedIn(user) {
-  const on = !!user;
+  const on = !!user; hubUser = user || null; if (on) alStart(); else { alStop(); line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; }
   $('login').style.display = on ? 'none' : 'block';
   $('tabs').style.display = on ? 'flex' : 'none';
   $('logout').style.display = on ? 'inline-flex' : 'none';
@@ -935,29 +941,84 @@ function renderLeads() {
 }
 // When the user finishes with a dropdown or field, apply any render that was held back.
 document.addEventListener('focusout', (e) => { const inLists = (el) => el && ($('leadList').contains(el) || $('activeList').contains(el) || $('webList').contains(el)); if (renderPending && inLists(e.target)) setTimeout(() => { if (renderPending) renderLeads(); }, 150); });
-// Alerts tab: notifications posted by Claude tasks. Each one is a record with type 'Alert' in the same
-// collection as leads (title in fullName, text in body, kind + kindLabel for grouping); never shown as a lead.
-let alerts = [], alFilter = 'all', alClosed = {}, alMore = {};
-try { alFilter = localStorage.getItem('wtg.alf') === 'unread' ? 'unread' : 'all'; alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
-const AL_LIMIT = 15;
-const alWhen = (iso) => { const d = new Date(iso); if (isNaN(d)) return ''; const day = ymd(d) === today() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return day + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+// Alerts tab. One section per kind of alert. Two sources, shown together:
+//  1. The parent bus phone line (a Cloudflare Worker). The hub asks it about every 30 seconds and proves who
+//     is asking with the signed-in admin's Firebase ID token. No password, key or secret is stored here.
+//  2. Records with type 'Alert' in the hub's own database, posted by Claude tasks (the Indeed pickup, for one).
+// A section the hub has never seen before simply appears, so new kinds need no change to this tab.
+const BUSLINE_ALERTS = 'https://waytogo-busline.drive-531.workers.dev/hub/alerts?days=7';
+const NY = 'America/New_York', AL_DAYS = 7;
+const nyDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const nyTime = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' }); };
 const alKind = (a) => String(a.kind || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'general';
-const alLabel = (a) => String(a.kindLabel || '').trim() || alKind(a).replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-function renderAlerts() {
-  const unread = alerts.filter((a) => !a.read).length; const badge = $('alertCount'); badge.textContent = unread; badge.style.display = unread ? '' : 'none';
-  document.querySelectorAll('[data-alf]').forEach((b) => b.classList.toggle('outline', b.dataset.alf !== alFilter));
-  $('alReadAll').style.display = unread ? '' : 'none';
-  const groups = {}; alerts.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).forEach((a) => { const k = alKind(a); (groups[k] = groups[k] || { k, label: alLabel(a), items: [] }).items.push(a); });
-  const secs = Object.values(groups).sort((a, b) => (b.items[0].createdAt || '').localeCompare(a.items[0].createdAt || ''));
-  if (!alerts.length) { $('alertList').innerHTML = '<div class="empty">No alerts yet. When one of your Claude tasks has something to report, it shows up here.</div>'; return; }
-  const html = secs.map((g) => {
-    const un = g.items.filter((a) => !a.read).length, shown = alFilter === 'unread' ? g.items.filter((a) => !a.read) : g.items;
-    if (alFilter === 'unread' && !shown.length) return '';
-    const closed = !!alClosed[g.k], list = alMore[g.k] ? shown : shown.slice(0, AL_LIMIT);
-    return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(g.k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(g.label)}${un ? `<span class="cnt">${un} new</span>` : ''}<span class="tot">${g.items.length} total · last ${esc(alWhen(g.items[0].createdAt))}</span>${un ? `<span class="act" data-alreadkind="${esc(g.k)}">Mark all read</span>` : ''}</button>${closed ? '' : list.map((a) => `<div class="al ${a.read ? '' : 'unread'}" data-id="${a.id}"><div class="alt"><b>${esc(a.fullName || '(no title)')}</b><time>${esc(alWhen(a.createdAt))}</time></div>${a.body ? `<div class="albody">${linkify(a.body)}</div>` : ''}<div class="albtn"><button type="button" data-alread="${a.id}">${a.read ? 'Mark unread' : 'Mark read'}</button><button type="button" class="del" data-aldel="${a.id}">Delete</button></div></div>`).join('') + (shown.length > list.length ? `<button class="almore" type="button" data-almore="${esc(g.k)}">Show ${shown.length - list.length} older</button>` : '')}</div>`;
-  }).join('');
-  $('alertList').innerHTML = html || '<div class="empty">Nothing unread. Switch to All to see past alerts.</div>';
+const alWord = (k) => String(k || '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
+let alerts = [];                                                                  // from the hub's database
+let line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; // from the phone line
+let hubUser = null, alSeen = '', alSeenLoaded = false, alVisitSeen = null, alClosed = {}, alTimer = null, alBusy = false;
+try { alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
+const alOnScreen = () => $('view-alerts').classList.contains('on') && !document.hidden;
+function allAlerts() {
+  const cutDay = nyDay(new Date(Date.now() - AL_DAYS * 86400000));
+  const a = line.alerts.map((x) => ({ key: 'L' + x.id, at: String(x.at || ''), day: x.day || nyDay(new Date(x.at)), section: String(x.section || 'other'), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || ''), src: 'line' }));
+  const b = alerts.filter((h) => alKind(h) !== 'hub-updates').map((h) => ({ key: 'H' + h.id, at: String(h.createdAt || ''), day: nyDay(new Date(h.createdAt)), section: alKind(h), label: String(h.kindLabel || '').trim(), kind: '', title: String(h.fullName || ''), msg: String(h.body || ''), src: 'hub' }));
+  return a.concat(b).filter((x) => x.at && x.day >= cutDay).sort((p, q) => q.at.localeCompare(p.at));
 }
+// Remember the newest alert that has been on screen, in the admin-only settings, so every computer agrees.
+function alMarkSeen() { if (!alSeenLoaded) return; const list = allAlerts(); if (list.length && list[0].at > alSeen) { alSeen = list[0].at; fs.setDoc(fs.doc(db, 'settings', 'alerts'), { seenAt: alSeen }, { merge: true }).catch(() => {}); } }
+function alVisit() { alVisitSeen = alSeenLoaded ? alSeen : null; alMarkSeen(); renderAlerts(); }
+function alRules(r) {
+  if (!r) return '';
+  if (r.on === 0 || r.on === false) return '<div>Bus alerts are switched off on the phone line right now.</div>';
+  const out = [];
+  if (r.lateMin != null) out.push(`Late start: ${esc(r.lateMin)} minutes past the typical start${r.typDays != null ? `, taken from the last ${esc(r.typDays)} days` : ''}.`);
+  if (r.awayMin != null) out.push(`Off course: moving away from the next stop for ${esc(r.awayMin)} minutes.`);
+  return out.map((t) => `<div>${t}</div>`).join('');
+}
+function renderAlerts() {
+  const list = allAlerts(), todayNY = nyDay(new Date()), ydayNY = nyDay(new Date(Date.now() - 86400000));
+  const fresh = alSeenLoaded ? list.filter((x) => x.at > alSeen).length : 0, badge = $('alertCount');
+  badge.textContent = fresh; badge.style.display = fresh && !alOnScreen() ? '' : 'none';
+  // status of the phone line
+  const st = $('alStatus'), when = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
+  const kept = line.ok ? ` Showing the list from ${when(line.gotAt)}.` : '';
+  if (line.err === 'forbidden') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>The phone line says this login is not allowed to see bus alerts.' + esc(kept); }
+  else if (line.err === 'login') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>The phone line did not accept this login. Log out and log in again.' + esc(kept); }
+  else if (line.err === 'unreachable') { st.className = 'alstatus bad'; st.innerHTML = '<span class="dot"></span>Could not reach the phone line. Trying again.' + esc(kept); }
+  else if (line.ok) { st.className = 'alstatus'; st.innerHTML = `<span class="dot"></span>Phone line checked at ${esc(when(line.checkedAt))}.`; }
+  else { st.className = 'alstatus'; st.textContent = 'Checking the phone line...'; }
+  // sections: Buses first, then the phone line's others in its order, then anything else by newest alert
+  const names = { buses: 'Buses' }; Object.keys(line.sections || {}).forEach((k) => { names[k] = String(line.sections[k] || alWord(k)); });
+  const order = ['buses'].concat(Object.keys(line.sections || {}).filter((k) => k !== 'buses'));
+  list.forEach((x) => { if (!names[x.section]) names[x.section] = x.label || alWord(x.section); if (!order.includes(x.section)) order.push(x.section); });
+  const mark = alVisitSeen !== null ? alVisitSeen : alSeen;
+  const dayName = (d) => (d === todayNY ? 'Today' : (d === ydayNY ? 'Yesterday, ' : '') + new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' }));
+  $('alertList').innerHTML = order.map((k) => {
+    const items = list.filter((x) => x.section === k), isBus = k === 'buses', n = alSeenLoaded ? items.filter((x) => x.at > mark).length : 0, tToday = items.filter((x) => x.day === todayNY).length, closed = !!alClosed[k];
+    const days = [todayNY].concat(Array.from(new Set(items.map((x) => x.day))).filter((d) => d !== todayNY));
+    const waiting = isBus && !line.ok; // no answer from the phone line yet, so say nothing about today
+    const body = closed ? '' : days.map((d) => { const rows = items.filter((x) => x.day === d);
+      return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop">${x.src === 'line' ? `<span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>` : `<span class="altitle">${esc(x.title)}</span>`}${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}</div>${x.msg ? `<div class="almsg">${x.src === 'line' ? esc(x.msg) : linkify(x.msg)}</div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
+    }).join('') + (isBus && line.rules ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
+    return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(names[k])}${n ? `<span class="cnt">${n} new</span>` : ''}<span class="tot">${waiting ? '' : `${tToday} today · ${items.length} in the last ${AL_DAYS} days`}</span></button>${body}</div>`;
+  }).join('');
+}
+async function alFetch() {
+  if (alBusy || !hubUser) return; alBusy = true;
+  try {
+    let res = null;
+    for (let i = 0; i < 2; i++) { const tok = await hubUser.getIdToken(i === 1); res = await fetch(BUSLINE_ALERTS, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' }); if (res.status !== 401) break; } // 401: fresh token, one more try
+    if (res.status === 403) line.err = 'forbidden';
+    else if (res.status === 401) line.err = 'login';
+    else if (!res.ok) throw new Error('http ' + res.status);
+    else { const j = await res.json(); line.alerts = Array.isArray(j.alerts) ? j.alerts : []; line.sections = (j.sections && typeof j.sections === 'object') ? j.sections : {}; line.rules = j.rules || null; line.ok = true; line.err = ''; line.gotAt = Date.now(); }
+  } catch (e) { line.err = 'unreachable'; } // keep the last good list on screen
+  line.checkedAt = Date.now(); alBusy = false;
+  if (alOnScreen()) alMarkSeen();
+  renderAlerts();
+}
+function alStop() { if (alTimer) clearInterval(alTimer); alTimer = null; }
+function alStart() { alStop(); alFetch(); alTimer = setInterval(alFetch, 30000); }
+document.addEventListener('visibilitychange', () => { if (document.hidden || !hubUser) return; alFetch(); if ($('view-alerts').classList.contains('on')) alVisit(); });
 // Tracking tab: shows the call-tracking pages inside the hub. Addresses live in settings/tracking.
 const TRK_DEFAULT = { test: '', calls: '' };
 let trk = { ...TRK_DEFAULT }, trkWhich = 'test', trkShown = '';
@@ -1063,17 +1124,7 @@ function cardHtml(l, isDup) {
         <div class="rowx" style="margin-top:10px"><input list="mergeNames" data-mergeinto placeholder="Same person as another card? Type their name" value="${lookMap[l.id] ? esc(mergeLabel(lookMap[l.id])) : ''}" style="flex:1 1 260px"><button class="btn outline sm" data-merge="${l.id}" type="button">Combine into one card</button></div>
       </div></div>`; }
 }
-document.querySelectorAll('[data-alf]').forEach((b) => b.addEventListener('click', () => { alFilter = b.dataset.alf; try { localStorage.setItem('wtg.alf', alFilter); } catch (e) {} renderAlerts(); }));
-const alSet = (id, read) => fs.updateDoc(docRef(id), { read, updatedAt: fs.serverTimestamp() }).catch((err) => toast('Could not save. ' + friendlyError(err)));
-$('alReadAll').addEventListener('click', () => { alerts.filter((a) => !a.read).forEach((a) => alSet(a.id, true)); });
-$('alertList').addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-alreadkind], [data-alread], [data-aldel], [data-almore], [data-alsec]'); if (!t) return; const d = t.dataset;
-  if (d.alreadkind) { e.stopPropagation(); alerts.filter((a) => !a.read && alKind(a) === d.alreadkind).forEach((a) => alSet(a.id, true)); return; }
-  if (d.alread) { const a = alerts.find((x) => x.id === d.alread); if (a) alSet(a.id, !a.read); return; }
-  if (d.aldel) { if (!window.confirm('Delete this alert?')) return; try { await fs.deleteDoc(docRef(d.aldel)); } catch (err) { toast('Could not delete. ' + friendlyError(err)); } return; }
-  if (d.almore) { alMore[d.almore] = true; renderAlerts(); return; }
-  if (d.alsec) { alClosed[d.alsec] = !alClosed[d.alsec]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} renderAlerts(); }
-});
+$('alertList').addEventListener('click', (e) => { const t = e.target.closest('[data-alsec]'); if (!t) return; alClosed[t.dataset.alsec] = !alClosed[t.dataset.alsec]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} renderAlerts(); });
 document.querySelectorAll('[data-trk]').forEach((b) => b.addEventListener('click', () => { trkWhich = b.dataset.trk; try { localStorage.setItem('wtg.trk', trkWhich); } catch (e) {} renderTrk(); }));
 $('trkSave').addEventListener('click', async () => { const t = $('trk_test').value.trim(), c = $('trk_calls').value.trim(); if ((t && !okUrl(t)) || (c && !okUrl(c))) { toast('Addresses must start with https://', 3500); return; } trk = { test: t, calls: c }; renderTrk(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { trkTest: t, trkCalls: c }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
 $('w_since').addEventListener('change', async (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; webSince = v; e.target.blur(); renderLeads(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { webSince: v }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
