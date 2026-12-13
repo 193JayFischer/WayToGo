@@ -77,6 +77,8 @@
     .al .alk { font-size: .75rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #fff6bf; color: #6b5600; white-space: nowrap; }
     .al .alk.late { background: #ffe8d6; color: #8a3d00; }
     .al .alk.offcourse { background: #fde8e8; color: #8a1c1c; }
+    .al .aldel { margin-left: auto; font: inherit; font-size: .78rem; font-weight: 700; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+    .al .aldel:hover { color: #8a1c1c; border-color: #e8b4b4; background: #fde8e8; }
     .al .alnew { font-size: .7rem; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: .05em; }
     .al .almsg { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
     .al .allink { color: var(--blue); font-weight: 700; text-decoration: none; }
@@ -194,7 +196,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.10e</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.13a</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -899,7 +901,7 @@ function startListening() {
     dbAlerts = snap.docs.map((d) => ({ ...d.data(), id: d.id, at: tsToIso(d.data().at) })).filter((x) => x.at); dbAlertsErr = '';
     if (alOnScreen()) alMarkSeen(); renderAlerts();
   }, (err) => { dbAlerts = []; dbAlertsErr = /permission/i.test(String(err && err.message)) ? 'The database rules for "alerts" have not been published.' : friendlyError(err); renderAlerts(); }));
-  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'alerts'), (snap) => { const v = snap.exists() ? String(snap.data().seenAt || '') : ''; if (v > alSeen) alSeen = v; const first = !alSeenLoaded; alSeenLoaded = true; if (alOnScreen()) { if (first) alVisitSeen = alSeen; alMarkSeen(); } renderAlerts(); }, () => { alSeenLoaded = true; renderAlerts(); }));
+  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'alerts'), (snap) => { const v = snap.exists() ? String(snap.data().seenAt || '') : ''; alHidden = snap.exists() && Array.isArray(snap.data().hidden) ? snap.data().hidden.map(String) : []; if (v > alSeen) alSeen = v; const first = !alSeenLoaded; alSeenLoaded = true; if (alOnScreen()) { if (first) alVisitSeen = alSeen; alMarkSeen(); } renderAlerts(); }, () => { alSeenLoaded = true; renderAlerts(); }));
   unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'routine'), (snap) => { if (snap.exists()) { const r = snap.data(); routine = { week: r.week || '', done: r.done || {} }; } renderRoutine(); }, () => {}));
 }
 function stopListening() { unsubs.forEach((u) => { try { u(); } catch (e) {} }); unsubs = []; }
@@ -959,6 +961,7 @@ const nyTime = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLo
 const alWord = (k) => String(k || '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 let line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; // from the phone line
 let dbAlerts = [], dbAlertsErr = '';                                              // from the hub's database
+let alHidden = [];                                                                // phone-line alerts you deleted from the hub's view
 let hubUser = null, alSeen = '', alSeenLoaded = false, alVisitSeen = null, alClosed = {}, alTimer = null, alBusy = false;
 try { alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
 const alOnScreen = () => $('view-alerts').classList.contains('on') && !document.hidden;
@@ -967,7 +970,7 @@ function allAlerts() {
   const a = line.alerts.map((x) => ({ key: 'L' + x.id, at: String(x.at || ''), day: x.day || nyDay(new Date(x.at)), section: String(x.section || 'other'), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || '') }));
   const b = dbAlerts.map((x) => ({ key: 'D' + x.id, at: x.at, day: nyDay(new Date(x.at)), section: String(x.section || 'other').toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'other', name: String(x.sectionName || '').trim(), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || ''), link: /^https?:\/\/\S+$/i.test(String(x.link || '').trim()) ? String(x.link).trim() : '' }));
   const ahead = new Date(Date.now() + 5 * 60000).toISOString(); // an alert stamped in the future is ignored, so it cannot hide the ones that follow
-  return a.concat(b).filter((x) => x.at && x.at <= ahead && x.day >= cutDay).sort((p, q) => q.at.localeCompare(p.at));
+  return a.concat(b).filter((x) => x.at && x.at <= ahead && x.day >= cutDay && !alHidden.includes(x.key)).sort((p, q) => q.at.localeCompare(p.at));
 }
 // Remember the newest alert that has been on screen, in the admin-only settings, so every computer agrees.
 function alMarkSeen() { if (!alSeenLoaded) return; const list = allAlerts(); if (list.length && list[0].at > alSeen) { alSeen = list[0].at; fs.setDoc(fs.doc(db, 'settings', 'alerts'), { seenAt: alSeen }, { merge: true }).catch(() => {}); } }
@@ -1004,7 +1007,7 @@ function renderAlerts() {
     const days = [todayNY].concat(Array.from(new Set(items.map((x) => x.day))).filter((d) => d !== todayNY));
     const waiting = isBus && !line.ok; // no answer from the phone line yet, so say nothing about today
     const body = closed ? '' : days.map((d) => { const rows = items.filter((x) => x.day === d);
-      return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop"><span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}</div>${x.msg ? `<div class="almsg">${esc(x.msg)}</div>` : ''}${x.link ? `<div class="almsg"><a class="allink" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Open ${esc((() => { try { return new URL(x.link).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } })())}</a></div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
+      return `<div class="alday${d === todayNY ? ' today' : ''}">${esc(dayName(d))}</div>` + (rows.length ? rows.map((x) => `<div class="al${alSeenLoaded && x.at > mark ? ' isnew' : ''}"><time>${esc(nyTime(x.at))}</time><div class="altop"><span class="alk ${esc(x.kind.replace(/[^a-z]/gi, '').toLowerCase())}">${esc(x.title)}</span>${alSeenLoaded && x.at > mark ? '<span class="alnew">New</span>' : ''}<button class="aldel" type="button" data-aldel="${esc(x.key)}" title="Delete this alert">Delete</button></div>${x.msg ? `<div class="almsg">${esc(x.msg)}</div>` : ''}${x.link ? `<div class="almsg"><a class="allink" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Open ${esc((() => { try { return new URL(x.link).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } })())}</a></div>` : ''}</div>`).join('') : `<div class="alnone">${waiting ? 'Waiting for the phone line to answer.' : 'No alerts today.'}</div>`);
     }).join('') + (isBus && (line.rules || line.rulesText) ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
     return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(names[k])}${n ? `<span class="cnt">${n} new</span>` : ''}<span class="tot">${waiting ? '' : `${tToday} today · ${items.length} in the last ${AL_DAYS} days`}</span></button>${body}</div>`;
   }).join('') + (dbAlertsErr ? `<div class="alnote">Alerts from Claude tasks cannot be read yet. ${esc(dbAlertsErr)}</div>` : '');
@@ -1131,7 +1134,16 @@ function cardHtml(l, isDup) {
         <div class="rowx" style="margin-top:10px"><input list="mergeNames" data-mergeinto placeholder="Same person as another card? Type their name" value="${lookMap[l.id] ? esc(mergeLabel(lookMap[l.id])) : ''}" style="flex:1 1 260px"><button class="btn outline sm" data-merge="${l.id}" type="button">Combine into one card</button></div>
       </div></div>`; }
 }
-$('alertList').addEventListener('click', (e) => { const t = e.target.closest('[data-alsec]'); if (!t) return; alClosed[t.dataset.alsec] = !alClosed[t.dataset.alsec]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} renderAlerts(); });
+// Delete an alert. One written to the hub's database is removed for good. One from the phone line cannot be
+// removed there, so the hub remembers it as hidden (in the admin-only settings) and never shows it again.
+async function alDelete(key) {
+  try {
+    if (key.charAt(0) === 'D') await fs.deleteDoc(fs.doc(db, 'alerts', key.slice(1)));
+    else { const live = new Set(line.alerts.map((x) => 'L' + x.id)); const keep = line.ok ? alHidden.filter((k) => live.has(k)) : alHidden.slice(); if (!keep.includes(key)) keep.push(key); alHidden = keep; renderAlerts(); await fs.setDoc(fs.doc(db, 'settings', 'alerts'), { hidden: keep }, { merge: true }); }
+    toast('Alert deleted');
+  } catch (err) { toast('Could not delete. ' + friendlyError(err), 4000); }
+}
+$('alertList').addEventListener('click', (e) => { const del = e.target.closest('[data-aldel]'); if (del) { alDelete(del.dataset.aldel); return; } const t = e.target.closest('[data-alsec]'); if (!t) return; alClosed[t.dataset.alsec] = !alClosed[t.dataset.alsec]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} renderAlerts(); });
 document.querySelectorAll('[data-trk]').forEach((b) => b.addEventListener('click', () => { trkWhich = b.dataset.trk; try { localStorage.setItem('wtg.trk', trkWhich); } catch (e) {} renderTrk(); }));
 $('trkSave').addEventListener('click', async () => { const t = $('trk_test').value.trim(), c = $('trk_calls').value.trim(); if ((t && !okUrl(t)) || (c && !okUrl(c))) { toast('Addresses must start with https://', 3500); return; } trk = { test: t, calls: c }; renderTrk(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { trkTest: t, trkCalls: c }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
 $('w_since').addEventListener('change', async (e) => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; webSince = v; e.target.blur(); renderLeads(); try { await fs.setDoc(fs.doc(db, 'settings', 'tracking'), { webSince: v }, { merge: true }); toast('Saved'); } catch (err) { toast('Could not save. ' + friendlyError(err)); } });
