@@ -6,6 +6,7 @@
   <title>Apply to Drive | Way To Go NJ</title>
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://waytogonj.com/apply.html">
+  <link rel="alternate" hreflang="es" href="https://waytogonj.com/apply-es.html">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -16,6 +17,7 @@
     .saved { font-size: .85rem; color: var(--muted); text-align: right; min-height: 1.2em; margin-top: 8px; }
     #thanks { display: none; text-align: center; padding: 48px 24px; }
     #thanks h2 { font-size: 2rem; }
+    .intro .lang-link { float: right; margin-top: 6px; font-weight: 600; font-size: .95rem; border: 1px solid var(--line, #d0d5dd); border-radius: 999px; padding: 4px 14px; text-decoration: none; background: #fff; }
   </style>
 </head>
 <body>
@@ -29,6 +31,7 @@
 
 <section class="intro">
   <div class="wrap">
+    <a class="lang-link" id="lang-link" href="apply-es.html" lang="es" hreflang="es">Español</a>
     <h1>Driver application</h1>
     <p class="lead">CDL School Bus Driver, Toms River, NJ. This takes about five minutes. Your answers are saved on this device as you go, so you can leave and come back. Rather talk first? <a href="https://wa.me/17326081939?text=Hi%2C%20I%27m%20interested%20in%20driving%20for%20Way%20To%20Go%20NJ." target="_blank" rel="noopener">Message us on WhatsApp</a>.</p>
   </div>
@@ -242,6 +245,8 @@ import { isConfigured, submitLead, friendlyError } from './site.js';
   var savedEl = document.getElementById('saved');
 
   if (!isConfigured()) document.getElementById('off').style.display = 'block';
+  // Keep where they came from (?src=...) when switching to the Spanish form.
+  if (location.search) document.getElementById('lang-link').href = 'apply-es.html' + location.search;
 
   function collect() {
     var data = {};
