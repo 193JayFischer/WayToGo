@@ -197,7 +197,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.15a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.15b</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -784,7 +784,7 @@ async function runGeoQueue() {
   geoState.busy = false;
 }
 // A driver who lives far gets a different first text: it asks whether the town is right and explains the split shifts.
-const FAR_MIN = 45;   // minutes of driving to the yard; over this, the text asks about the town
+const FAR_MIN = 50;   // minutes of driving to the yard; over this, the text asks about the town
 const US_STATES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
 const FAR_CHIP = ' <span class="fartext" title="Because this driver lives far, the Text button sends the message that asks about the town.">Far: text asks about town</span>';
 function farInfo(l) {
