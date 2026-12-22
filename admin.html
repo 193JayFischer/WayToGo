@@ -83,6 +83,40 @@
     .al .alnew { font-size: .7rem; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: .05em; }
     .al .almsg { grid-column: 2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
     .al .allink { color: var(--blue); font-weight: 700; text-decoration: none; }
+    #punchBox { margin-bottom: 14px; }
+    .pnpause { padding: 10px 14px; border-top: 1px solid var(--line); background: #fff6bf; color: #6b5600; font-weight: 700; }
+    .pnstat { padding: 8px 14px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pnstat.bad { color: #8a1c1c; background: #fde8e8; font-weight: 600; }
+    .pnlink { font: inherit; font-size: .85rem; font-weight: 700; color: var(--blue); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+    .pnrules { padding: 10px 14px 12px; border-top: 1px solid var(--line); background: #fcfcfd; font-size: .9rem; line-height: 1.5; }
+    .pnrules div + div { margin-top: 4px; }
+    .pn { padding: 13px 14px 14px; border-top: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--yellow); }
+    .pn.done { box-shadow: inset 4px 0 0 var(--green); background: #f6fbf7; }
+    .pn.fail { box-shadow: inset 4px 0 0 #c62828; background: #fff8f8; }
+    .pn .pntop, .pnh .pntop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pn .pnt { font-weight: 800; font-size: 1.02rem; }
+    .pn .pnmeta { color: var(--muted); font-size: .88rem; font-weight: 600; }
+    .pn .pnmsg { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+    .pn .pnch { margin-top: 6px; font-weight: 700; }
+    .pn .pnch div::before { content: '\2192  '; color: var(--muted); }
+    .pn .pnbtns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pnb { font: inherit; font-weight: 800; font-size: .92rem; border-radius: 10px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: inherit; }
+    .pnb.agree { background: var(--green); border-color: var(--green); color: #fff; }
+    .pnb.no:hover { color: #8a1c1c; border-color: #e8b4b4; background: #fde8e8; }
+    .pnb:disabled { opacity: .5; cursor: default; }
+    .pn .pnwork { font-weight: 700; color: var(--muted); }
+    .pn .pnnote { margin-top: 8px; font-weight: 700; color: #1b5e20; }
+    .pn .pnnote.bad { color: #8a1c1c; }
+    .pn .pnedit { margin-top: 10px; display: grid; gap: 8px; }
+    .pn .pnedit label { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+    .pn .pnedit input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+    .pnh { padding: 10px 14px; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.45; }
+    .pnh .pnmeta { color: var(--muted); font-size: .85rem; }
+    .pnh .pnk { font-size: .72rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #eef1f4; color: #444; white-space: nowrap; }
+    .pnh .pnk.entered { background: #e3f4e6; color: #1b5e20; }
+    .pnh .pnk.failed { background: #fde8e8; color: #8a1c1c; }
+    .pnhhead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--line); background: #fcfcfd; font: inherit; font-weight: 800; font-size: .9rem; text-align: left; cursor: pointer; color: inherit; }
+    .pnhhead .car { color: var(--muted); font-size: .8rem; width: 12px; }
     .alnote { margin-top: 12px; font-size: .85rem; color: #8a1c1c; }
     .alrules { padding: 12px 14px; border-top: 1px solid var(--line); background: #fcfcfd; font-size: .88rem; color: #444; }
     .alrules b { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
@@ -197,7 +231,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.15b</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.16a</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -423,10 +457,11 @@
   <!-- ALERTS -->
   <section class="view" id="view-alerts">
     <div class="panel">
-      <span class="eyebrow">From the phone line and your Claude tasks</span>
+      <span class="eyebrow">From the phone line, the punch check and your Claude tasks</span>
       <h2>Alerts</h2>
-      <p class="note">Alerts from the bus phone line and from the tasks Claude runs for you. Each kind has its own section. Today is on top, then the last 7 days. The hub checks the phone line about every 30 seconds; task alerts show up as soon as they are written.</p>
+      <p class="note">Alerts from the bus phone line, the punch check and the tasks Claude runs for you. Punches that need your answer are on top. Each kind has its own section. Today is on top, then the last 7 days. The hub checks the phone line about every 30 seconds; task alerts show up as soon as they are written.</p>
       <div class="alstatus" id="alStatus"></div>
+      <div id="punchBox"></div>
       <div id="alertList"></div>
     </div>
   </section>
@@ -943,7 +978,7 @@ function stopListening() { unsubs.forEach((u) => { try { u(); } catch (e) {} });
 
 /* ---------- auth ---------- */
 function setSignedIn(user) {
-  const on = !!user; hubUser = user || null; if (on) alStart(); else { alStop(); line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; }
+  const on = !!user; hubUser = user || null; if (on) alStart(); else { alStop(); line = { alerts: [], sections: {}, rules: null, ok: false, err: '', checkedAt: 0, gotAt: 0 }; pnReset(); }
   $('login').style.display = on ? 'none' : 'block';
   $('tabs').style.display = on ? 'flex' : 'none';
   $('logout').style.display = on ? 'inline-flex' : 'none';
@@ -999,17 +1034,29 @@ let dbAlerts = [], dbAlertsErr = '';                                            
 let alHidden = [];                                                                // phone-line alerts you deleted from the hub's view
 let hubUser = null, alSeen = '', alSeenLoaded = false, alVisitSeen = null, alClosed = {}, alTimer = null, alBusy = false;
 try { alClosed = JSON.parse(localStorage.getItem('wtg.alc') || '{}') || {}; } catch (e) {}
+// Punches block (top of the Alerts tab). The punch check is its own Cloudflare Worker: it compares Fingercheck punches
+// with One Step and the lineup and keeps its own alert list. It takes the same sign-in as the phone line (the signed-in
+// admin's Firebase ID token; no password, key or secret is stored here). A decision is sent only when Agree, Edit or
+// Disagree / Clear is clicked, one request per click. It is never sent again on its own.
+const PUNCH_BASE = 'https://waytogo-punchcheck.drive-531.workers.dev';
+let punch = null, pnBusy = false, pnAgain = false, pnWork = {}, pnNote = {}, pnEdit = {}, pnJust = {}, pnRulesOn = false, pnDirty = false;
+function pnReset() { punch = { alerts: [], rules: [], pausedUntil: null, editReady: false, ok: false, err: '', checkedAt: 0, gotAt: 0 }; pnWork = {}; pnNote = {}; pnEdit = {}; pnJust = {}; }
+pnReset();
+const pnOpen = () => punch.alerts.filter((a) => a.status === 'open');
+// The phone line also carries a copy of each punch alert (section "punches"). Those copies are left out of the general
+// list, so nothing shows twice. They are shown only if the punch check has never answered, so the alerts are not lost.
+const pnOwns = () => punch.ok || !punch.err;
 const alOnScreen = () => $('view-alerts').classList.contains('on') && !document.hidden;
 function allAlerts() {
   const cutDay = nyDay(new Date(Date.now() - AL_DAYS * 86400000));
   const a = line.alerts.map((x) => ({ key: 'L' + x.id, at: String(x.at || ''), day: x.day || nyDay(new Date(x.at)), section: String(x.section || 'other'), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || '') }));
   const b = dbAlerts.map((x) => ({ key: 'D' + x.id, at: x.at, day: nyDay(new Date(x.at)), section: String(x.section || 'other').toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'other', name: String(x.sectionName || '').trim(), kind: String(x.kind || ''), title: String(x.title || alWord(x.kind)), msg: String(x.msg || ''), link: /^https?:\/\/\S+$/i.test(String(x.link || '').trim()) ? String(x.link).trim() : '' }));
   const ahead = new Date(Date.now() + 5 * 60000).toISOString(); // an alert stamped in the future is ignored, so it cannot hide the ones that follow
-  return a.concat(b).filter((x) => x.at && x.at <= ahead && x.day >= cutDay && !alHidden.includes(x.key)).sort((p, q) => q.at.localeCompare(p.at));
+  return a.concat(b).filter((x) => x.at && x.at <= ahead && x.day >= cutDay && !alHidden.includes(x.key) && !(x.section === 'punches' && pnOwns())).sort((p, q) => q.at.localeCompare(p.at));
 }
 // Remember the newest alert that has been on screen, in the admin-only settings, so every computer agrees.
 function alMarkSeen() { if (!alSeenLoaded) return; const list = allAlerts(); if (list.length && list[0].at > alSeen) { alSeen = list[0].at; fs.setDoc(fs.doc(db, 'settings', 'alerts'), { seenAt: alSeen }, { merge: true }).catch(() => {}); } }
-function alVisit() { alVisitSeen = alSeenLoaded ? alSeen : null; alMarkSeen(); renderAlerts(); }
+function alVisit() { alVisitSeen = alSeenLoaded ? alSeen : null; alMarkSeen(); pnJust = {}; renderAlerts(); }
 function alRules(r) {
   if (Array.isArray(line.rulesText) && line.rulesText.length) return line.rulesText.map((t) => `<div>${esc(t)}</div>`).join(''); // the phone line's own wording, shown as it is
   if (!r) return '';
@@ -1021,7 +1068,7 @@ function alRules(r) {
 }
 function renderAlerts() {
   const list = allAlerts(), todayNY = nyDay(new Date()), ydayNY = nyDay(new Date(Date.now() - 86400000));
-  const fresh = alSeenLoaded ? list.filter((x) => x.at > alSeen).length : 0, badge = $('alertCount');
+  const fresh = (alSeenLoaded ? list.filter((x) => x.at > alSeen).length : 0) + pnOpen().length, badge = $('alertCount'); // new alerts, plus punches still waiting for an answer
   badge.textContent = fresh; badge.style.display = fresh && !alOnScreen() ? '' : 'none';
   // status of the phone line
   const st = $('alStatus'), when = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
@@ -1033,7 +1080,7 @@ function renderAlerts() {
   else { st.className = 'alstatus'; st.textContent = 'Checking the phone line...'; }
   // sections: Buses first, then the phone line's others in its order, then anything else by newest alert
   const names = { buses: 'Buses' }; Object.keys(line.sections || {}).forEach((k) => { names[k] = String(line.sections[k] || alWord(k)); });
-  const order = ['buses'].concat(Object.keys(line.sections || {}).filter((k) => k !== 'buses'));
+  const order = ['buses'].concat(Object.keys(line.sections || {}).filter((k) => k !== 'buses' && !(k === 'punches' && pnOwns())));
   list.forEach((x) => { if (!names[x.section]) names[x.section] = x.name || alWord(x.section); if (!order.includes(x.section)) order.push(x.section); });
   const mark = alVisitSeen !== null ? alVisitSeen : alSeen;
   const dayName = (d) => (d === todayNY ? 'Today' : (d === ydayNY ? 'Yesterday, ' : '') + new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' }));
@@ -1046,6 +1093,7 @@ function renderAlerts() {
     }).join('') + (isBus && (line.rules || line.rulesText) ? `<div class="alrules"><b>What the phone line is watching for</b>${alRules(line.rules)}<div style="margin-top:6px;color:var(--muted)">These are changed through the phone line, not here.</div></div>` : '');
     return `<div class="alsec"><button class="alhead" type="button" data-alsec="${esc(k)}"><span class="car">${closed ? '▸' : '▾'}</span>${esc(names[k])}${n ? `<span class="cnt">${n} new</span>` : ''}<span class="tot">${waiting ? '' : `${tToday} today · ${items.length} in the last ${AL_DAYS} days`}</span></button>${body}</div>`;
   }).join('') + (dbAlertsErr ? `<div class="alnote">Alerts from Claude tasks cannot be read yet. ${esc(dbAlertsErr)}</div>` : '');
+  renderPunches();
 }
 async function alFetch() {
   if (alBusy || !hubUser) return; alBusy = true;
@@ -1062,8 +1110,111 @@ async function alFetch() {
   renderAlerts();
 }
 function alStop() { if (alTimer) clearInterval(alTimer); alTimer = null; }
-function alStart() { alStop(); alFetch(); alTimer = setInterval(alFetch, 30000); }
-document.addEventListener('visibilitychange', () => { if (document.hidden || !hubUser) return; alFetch(); if ($('view-alerts').classList.contains('on')) alVisit(); });
+function alStart() { alStop(); alFetch(); pnFetch(); alTimer = setInterval(() => { alFetch(); pnFetch(); }, 30000); }
+document.addEventListener('visibilitychange', () => { if (document.hidden || !hubUser) return; alFetch(); pnFetch(); if ($('view-alerts').classList.contains('on')) alVisit(); });
+async function pnFetch(again) {
+  if (!hubUser) return;
+  if (pnBusy) { if (again) pnAgain = true; return; }
+  pnBusy = true; const u = hubUser;
+  try {
+    let res = null;
+    for (let i = 0; i < 2; i++) { const tok = await u.getIdToken(i === 1); res = await fetch(PUNCH_BASE + '/hub/punches?days=7', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' }); if (res.status !== 401) break; } // reading only: on 401, a fresh token and one more try
+    if (hubUser !== u) { pnBusy = false; return; }
+    if (res.status === 403) punch.err = 'forbidden';
+    else if (res.status === 401) punch.err = 'login';
+    else if (!res.ok) throw new Error('http ' + res.status);
+    else { const j = await res.json(); punch.alerts = (Array.isArray(j.alerts) ? j.alerts : []).filter((a) => a && a.id != null); punch.rules = Array.isArray(j.rulesText) ? j.rulesText.map(String) : []; punch.pausedUntil = j.pausedUntil || null; punch.editReady = !!j.editReady; punch.ok = true; punch.err = ''; punch.gotAt = Date.now(); }
+  } catch (e) { if (hubUser !== u) { pnBusy = false; return; } punch.err = 'unreachable'; } // keep the last good list on screen
+  punch.checkedAt = Date.now(); pnBusy = false;
+  renderAlerts();
+  if (pnAgain) { pnAgain = false; pnFetch(); }
+}
+const pnSay = (t) => { t = String(t || '').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.') : ''; };
+// Send Jay's decision. Called only from a click. One request, no second try, whatever the answer is.
+async function pnDecide(id, decision, times) {
+  const a = punch.alerts.find((x) => String(x.id) === String(id));
+  if (!a || pnWork[id] || pnJust[id] || !hubUser) return;
+  pnWork[id] = true; delete pnNote[id]; renderPunches(true);
+  let note = null, settled = false;
+  try {
+    const tok = await hubUser.getIdToken();
+    const body = { id: a.id, decision }; if (decision === 'edit') body.times = times;
+    const res = await fetch(PUNCH_BASE + '/hub/punches/decide', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+    let j = {}; try { j = (await res.json()) || {}; } catch (e) {}
+    if (res.status === 200) { settled = true; note = { text: pnSay(j.message) || 'Done.', bad: j.ok === false }; }
+    else if (res.status === 409) { settled = true; note = { text: [pnSay(j.error) || 'This alert was already handled.', pnSay(j.message)].filter(Boolean).join(' '), bad: false }; }
+    else if (res.status === 401) note = { text: 'Sign-in needed. Nothing was changed. Log out, log in again, then press again.', bad: true };
+    else if (res.status === 403) note = { text: 'This login is not allowed to answer punch alerts. Nothing was changed.', bad: true };
+    else if (res.status === 502) note = { text: pnSay(j.error) || 'Could not re-check the day just now. Nothing was entered. You can press again.', bad: true };
+    else if (res.status === 400 || res.status === 404) note = { text: pnSay(j.error) || 'The punch check did not accept that. Nothing was changed.', bad: true };
+    else note = { text: 'The punch check answered with an error (' + res.status + '). Look at the list before you press again.', bad: true };
+  } catch (e) { note = { text: 'No answer from the punch check. Look at the list before you press again.', bad: true }; }
+  delete pnWork[id]; pnNote[id] = note;
+  if (settled) { pnJust[id] = true; delete pnEdit[id]; }
+  renderPunches(true); pnFetch(true); // read the list again; the decision itself is not sent again
+}
+const pnDayName = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return String(d || ''); const t = nyDay(new Date()), y = nyDay(new Date(Date.now() - 86400000)); return d === t ? 'Today' : (d === y ? 'Yesterday' : new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })); };
+const pnWord = (c) => 'punch ' + (c.type === 'out' ? 'out' : 'in');
+const pnChange = (c) => (c.action === 'change' ? `Change ${pnWord(c)} ${c.fromTime || ''} to ${c.time || ''}` : `Add ${pnWord(c)} ${c.time || ''}`);
+const pnMeta = (a) => [a.driver, a.bus ? (/^bus/i.test(String(a.bus)) ? String(a.bus) : 'Bus ' + a.bus) : '', pnDayName(a.day), ({ AM: 'AM', PM: 'PM', NIGHT: 'Night' })[a.part] || ''].filter(Boolean).map((t) => esc(t)).join(' · ');
+function pnCard(a) {
+  const id = String(a.id), ch = Array.isArray(a.changes) ? a.changes : [], working = !!pnWork[id], note = pnNote[id], just = !!pnJust[id], ed = just ? null : pnEdit[id], off = working ? ' disabled' : '';
+  const blocked = !punch.editReady && ch.some((c) => c.action === 'change'); // the punch check cannot change an existing punch yet
+  let btns = '';
+  if (!just) {
+    if (ed) btns = `<button class="pnb agree" type="button" data-pn="send"${off}>Send these times</button><button class="pnb" type="button" data-pn="cancel"${off}>Cancel</button>`;
+    else btns = (a.canAgree ? `<button class="pnb agree" type="button" data-pn="agree"${off}>Agree</button>` : '') + (ch.length && !blocked ? `<button class="pnb" type="button" data-pn="edit"${off}>Edit</button>` : '') + `<button class="pnb no" type="button" data-pn="disagree"${off}>${ch.length ? 'Disagree' : 'Clear'}</button>`;
+    if (working) btns += '<span class="pnwork">Working... this can take about 20 seconds.</span>';
+  }
+  const editor = ed ? `<div class="pnedit">${ch.map((c, i) => `<label>${esc(c.action === 'change' ? `Change ${pnWord(c)} ${c.fromTime || ''} to` : `Add ${pnWord(c)} at`)} <input type="time" data-pnt="${i}" value="${esc(ed[i] || '')}"${off}></label>`).join('')}</div>` : (ch.length ? `<div class="pnch">${ch.map((c) => `<div>${esc(pnChange(c))}</div>`).join('')}</div>` : '');
+  return `<div class="pn${just ? (note && note.bad ? ' fail' : ' done') : ''}" data-pnid="${esc(id)}"><div class="pntop"><span class="pnt">${esc(a.title || 'Punch')}</span><span class="pnmeta">${pnMeta(a)}</span></div>${a.msg ? `<div class="pnmsg">${esc(a.msg)}</div>` : ''}${editor}${blocked && !just ? '<div class="pnmeta" style="margin-top:6px">Changing an existing punch is not switched on in the punch check yet.</div>' : ''}${btns ? `<div class="pnbtns">${btns}</div>` : ''}${note ? `<div class="pnnote${note.bad ? ' bad' : ''}">${esc(note.text)}</div>` : ''}</div>`;
+}
+function pnHandledRow(a) {
+  const ch = Array.isArray(a.changes) ? a.changes : [];
+  const st = ({ entered: 'Entered', disagreed: 'Left as it is', gone: 'No longer applies', failed: 'Failed', working: 'Being entered' })[a.status] || alWord(a.status);
+  const dec = a.decision === 'disagree' && !ch.length ? 'Cleared' : (({ agree: 'Agreed', disagree: 'Disagreed', edit: 'Edited' })[a.decision] || '');
+  const by = String(a.decidedBy || '').split('@')[0], at = a.decidedAt && !isNaN(new Date(a.decidedAt)) ? pnDayName(nyDay(new Date(a.decidedAt))) + ' ' + nyTime(a.decidedAt) : '';
+  const who = [dec ? dec + (by ? ' by ' + by : '') : (by ? 'By ' + by : ''), at].filter(Boolean).join(' · ');
+  return `<div class="pnh"><div class="pntop"><b>${esc(a.title || 'Punch')}</b><span class="pnk ${esc(String(a.status || '').replace(/[^a-z]/gi, ''))}">${esc(st)}</span><span class="pnmeta">${pnMeta(a)}</span></div>${a.msg ? `<div>${esc(a.msg)}</div>` : ''}${ch.length ? `<div class="pnmeta">${esc(ch.map(pnChange).join('; '))}</div>` : ''}${who ? `<div class="pnmeta">${esc(who)}</div>` : ''}${a.result ? `<div><b>Result:</b> ${esc(a.result)}</div>` : ''}</div>`;
+}
+function renderPunches(force) {
+  const box = $('punchBox'); if (!box) return;
+  if (!hubUser) { box.innerHTML = ''; return; }
+  const ae = document.activeElement;
+  if (!force && ae && ae.tagName === 'INPUT' && box.contains(ae)) { pnDirty = true; return; } // a time is being typed: leave the boxes alone until it is done
+  pnDirty = false;
+  const top = punch.alerts.filter((a) => a.status === 'open' || pnWork[a.id] || pnJust[a.id]).sort((p, q) => Number(q.id) - Number(p.id));
+  const handled = punch.alerts.filter((a) => !top.includes(a)), nOpen = pnOpen().length, closed = !!alClosed.__punch, hOpen = !!alClosed.__pnhOpen;
+  const when = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
+  let body = '';
+  if (!closed) {
+    const until = punch.pausedUntil && !isNaN(new Date(punch.pausedUntil)) ? new Date(punch.pausedUntil).toLocaleString('en-US', { timeZone: NY, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    if (until) body += `<div class="pnpause">Paused for Shabbos / Yom Tov until ${esc(until)}</div>`;
+    const kept = punch.ok ? ` Showing the list from ${when(punch.gotAt)}.` : ' Punch alerts copied to the phone line show further down, without buttons.';
+    if (punch.err === 'forbidden') body += `<div class="pnstat bad">The punch check says this login${hubUser.email ? ' (' + esc(hubUser.email) + ')' : ''} is not allowed to see punch alerts.${esc(kept)}</div>`;
+    else if (punch.err === 'login') body += `<div class="pnstat bad">The punch check did not accept this login. Log out and log in again.${esc(kept)}</div>`;
+    else if (punch.err === 'unreachable') body += `<div class="pnstat bad">Could not reach the punch check. Trying again.${esc(kept)}</div>`;
+    if (top.length) body += top.map(pnCard).join('');
+    else if (punch.ok) body += '<div class="alnone">No punches waiting for your answer.</div>';
+    else if (!punch.err) body += '<div class="alnone">Asking the punch check...</div>';
+    if (handled.length) body += `<button class="pnhhead" type="button" data-pn="handled"><span class="car">${hOpen ? '▾' : '▸'}</span>Handled (${handled.length})</button>` + (hOpen ? handled.map(pnHandledRow).join('') : '');
+    if (punch.ok) body += `<div class="pnstat"><span>Punch check answered at ${esc(when(punch.gotAt))}.</span>${punch.rules.length ? `<button class="pnlink" type="button" data-pn="rules">${pnRulesOn ? 'Hide rules' : 'Rules'}</button>` : ''}</div>` + (pnRulesOn && punch.rules.length ? `<div class="pnrules">${punch.rules.map((t) => `<div>${esc(t)}</div>`).join('')}</div>` : '');
+  }
+  box.innerHTML = `<div class="alsec"><button class="alhead" type="button" data-pn="toggle"><span class="car">${closed ? '▸' : '▾'}</span>Punches${nOpen ? `<span class="cnt">${nOpen} waiting</span>` : ''}<span class="tot">${punch.ok ? `${handled.length} handled in the last ${AL_DAYS} days` : ''}</span></button>${body}</div>`;
+}
+$('punchBox').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pn]'); if (!b || b.disabled) return;
+  const act = b.dataset.pn, card = b.closest('[data-pnid]'), id = card ? card.dataset.pnid : '';
+  if (act === 'agree' || act === 'disagree') { pnDecide(id, act); return; }
+  if (act === 'send') { const t = (pnEdit[id] || []).map((v) => String(v || '').slice(0, 5)); if (!t.length || t.some((v) => !/^\d{2}:\d{2}$/.test(v))) pnNote[id] = { text: 'Fill in every time first.', bad: true }; else { pnDecide(id, 'edit', t); return; } }
+  else if (act === 'edit') { const a = punch.alerts.find((x) => String(x.id) === id); if (!a) return; pnEdit[id] = (a.changes || []).map((c) => (/T(\d{2}:\d{2})/.exec(String(c.at || '')) || [])[1] || ''); delete pnNote[id]; }
+  else if (act === 'cancel') { delete pnEdit[id]; delete pnNote[id]; }
+  else if (act === 'rules') pnRulesOn = !pnRulesOn;
+  else if (act === 'toggle' || act === 'handled') { const k = act === 'toggle' ? '__punch' : '__pnhOpen'; alClosed[k] = !alClosed[k]; try { localStorage.setItem('wtg.alc', JSON.stringify(alClosed)); } catch (err) {} }
+  renderPunches(true);
+});
+$('punchBox').addEventListener('input', (e) => { const i = e.target.closest('[data-pnt]'), card = e.target.closest('[data-pnid]'); if (i && card && pnEdit[card.dataset.pnid]) pnEdit[card.dataset.pnid][+i.dataset.pnt] = i.value; });
+$('punchBox').addEventListener('focusout', () => setTimeout(() => { if (pnDirty) renderPunches(); }, 0));
 // Tracking tab: shows the call-tracking pages inside the hub. Addresses live in settings/tracking.
 const TRK_DEFAULT = { test: '', calls: '' };
 let trk = { ...TRK_DEFAULT }, trkWhich = 'test', trkShown = '';
