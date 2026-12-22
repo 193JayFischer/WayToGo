@@ -105,6 +105,15 @@
     .pnb.no:hover { color: #8a1c1c; border-color: #e8b4b4; background: #fde8e8; }
     .pnb:disabled { opacity: .5; cursor: default; }
     .pn .pnwork { font-weight: 700; color: var(--muted); }
+    .pntag { display: inline-flex; align-items: center; gap: 7px; font-size: .85rem; font-weight: 800; border-radius: 999px; padding: 4px 13px; white-space: nowrap; background: #eef1f4; color: #444; }
+    .pntag.ok { background: var(--green); color: #fff; }
+    .pntag.err { background: #c62828; color: #fff; }
+    .pntag.work { background: #fff6bf; color: #6b5600; }
+    .pntag.work::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #c9a800; border-top-color: transparent; animation: pnspin .8s linear infinite; }
+    @keyframes pnspin { to { transform: rotate(360deg); } }
+    .pn .pnres { margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 700; color: #1b5e20; }
+    .pn .pnres.bad { color: #8a1c1c; }
+    .pn .pnres.plain { color: inherit; }
     .pn .pnnote { margin-top: 8px; font-weight: 700; color: #1b5e20; }
     .pn .pnnote.bad { color: #8a1c1c; }
     .pn .pnedit { margin-top: 10px; display: grid; gap: 8px; }
@@ -231,7 +240,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.16a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.16b</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -1141,15 +1150,16 @@ async function pnDecide(id, decision, times) {
     const body = { id: a.id, decision }; if (decision === 'edit') body.times = times;
     const res = await fetch(PUNCH_BASE + '/hub/punches/decide', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
     let j = {}; try { j = (await res.json()) || {}; } catch (e) {}
-    if (res.status === 200) { settled = true; note = { text: pnSay(j.message) || 'Done.', bad: j.ok === false }; }
-    else if (res.status === 409) { settled = true; note = { text: [pnSay(j.error) || 'This alert was already handled.', pnSay(j.message)].filter(Boolean).join(' '), bad: false }; }
-    else if (res.status === 401) note = { text: 'Sign-in needed. Nothing was changed. Log out, log in again, then press again.', bad: true };
-    else if (res.status === 403) note = { text: 'This login is not allowed to answer punch alerts. Nothing was changed.', bad: true };
-    else if (res.status === 502) note = { text: pnSay(j.error) || 'Could not re-check the day just now. Nothing was entered. You can press again.', bad: true };
-    else if (res.status === 400 || res.status === 404) note = { text: pnSay(j.error) || 'The punch check did not accept that. Nothing was changed.', bad: true };
-    else note = { text: 'The punch check answered with an error (' + res.status + '). Look at the list before you press again.', bad: true };
-  } catch (e) { note = { text: 'No answer from the punch check. Look at the list before you press again.', bad: true }; }
+    if (res.status === 200) { settled = true; const bad = j.ok === false || j.status === 'failed'; note = { text: pnSay(j.message) || (bad ? 'It did not go through.' : 'Done.'), bad, tag: bad ? 'Error' : (j.status === 'gone' ? 'Nothing entered' : 'Successful'), kind: bad ? 'err' : (j.status === 'gone' ? '' : 'ok') }; }
+    else if (res.status === 409) { settled = true; note = { text: [pnSay(j.error) || 'This alert was already handled.', pnSay(j.message)].filter(Boolean).join(' '), bad: false, tag: 'Already handled', kind: '' }; }
+    else if (res.status === 401) note = { text: 'Sign-in needed. Nothing was changed. Log out, log in again, then press again.', bad: true, tag: 'Error', kind: 'err' };
+    else if (res.status === 403) note = { text: 'This login is not allowed to answer punch alerts. Nothing was changed.', bad: true, tag: 'Error', kind: 'err' };
+    else if (res.status === 502) note = { text: pnSay(j.error) || 'Could not re-check the day just now. Nothing was entered. You can press again.', bad: true, tag: 'Error', kind: 'err' };
+    else if (res.status === 400 || res.status === 404) note = { text: pnSay(j.error) || 'The punch check did not accept that. Nothing was changed.', bad: true, tag: 'Error', kind: 'err' };
+    else note = { text: 'The punch check answered with an error (' + res.status + '). Look at the list before you press again.', bad: true, tag: 'Error', kind: 'err' };
+  } catch (e) { note = { text: 'No answer from the punch check. Look at the list before you press again.', bad: true, tag: 'Error', kind: 'err' }; }
   delete pnWork[id]; pnNote[id] = note;
+  toast(note.tag + (note.text ? ': ' + note.text : ''), note.bad ? 6000 : 3500);
   if (settled) { pnJust[id] = true; delete pnEdit[id]; }
   renderPunches(true); pnFetch(true); // read the list again; the decision itself is not sent again
 }
@@ -1164,10 +1174,10 @@ function pnCard(a) {
   if (!just) {
     if (ed) btns = `<button class="pnb agree" type="button" data-pn="send"${off}>Send these times</button><button class="pnb" type="button" data-pn="cancel"${off}>Cancel</button>`;
     else btns = (a.canAgree ? `<button class="pnb agree" type="button" data-pn="agree"${off}>Agree</button>` : '') + (ch.length && !blocked ? `<button class="pnb" type="button" data-pn="edit"${off}>Edit</button>` : '') + `<button class="pnb no" type="button" data-pn="disagree"${off}>${ch.length ? 'Disagree' : 'Clear'}</button>`;
-    if (working) btns += '<span class="pnwork">Working... this can take about 20 seconds.</span>';
+    if (working) btns += '<span class="pntag work">Working...</span><span class="pnwork">This can take about 20 seconds.</span>';
   }
   const editor = ed ? `<div class="pnedit">${ch.map((c, i) => `<label>${esc(c.action === 'change' ? `Change ${pnWord(c)} ${c.fromTime || ''} to` : `Add ${pnWord(c)} at`)} <input type="time" data-pnt="${i}" value="${esc(ed[i] || '')}"${off}></label>`).join('')}</div>` : (ch.length ? `<div class="pnch">${ch.map((c) => `<div>${esc(pnChange(c))}</div>`).join('')}</div>` : '');
-  return `<div class="pn${just ? (note && note.bad ? ' fail' : ' done') : ''}" data-pnid="${esc(id)}"><div class="pntop"><span class="pnt">${esc(a.title || 'Punch')}</span><span class="pnmeta">${pnMeta(a)}</span></div>${a.msg ? `<div class="pnmsg">${esc(a.msg)}</div>` : ''}${editor}${blocked && !just ? '<div class="pnmeta" style="margin-top:6px">Changing an existing punch is not switched on in the punch check yet.</div>' : ''}${btns ? `<div class="pnbtns">${btns}</div>` : ''}${note ? `<div class="pnnote${note.bad ? ' bad' : ''}">${esc(note.text)}</div>` : ''}</div>`;
+  return `<div class="pn${just ? (note && note.bad ? ' fail' : ' done') : (note && note.kind === 'err' ? ' fail' : '')}" data-pnid="${esc(id)}"><div class="pntop"><span class="pnt">${esc(a.title || 'Punch')}</span><span class="pnmeta">${pnMeta(a)}</span></div>${a.msg ? `<div class="pnmsg">${esc(a.msg)}</div>` : ''}${editor}${blocked && !just ? '<div class="pnmeta" style="margin-top:6px">Changing an existing punch is not switched on in the punch check yet.</div>' : ''}${btns ? `<div class="pnbtns">${btns}</div>` : ''}${note ? (note.tag ? `<div class="pnres${note.bad ? ' bad' : (note.kind ? '' : ' plain')}"><span class="pntag ${esc(note.kind || '')}">${esc(note.tag)}</span><span>${esc(note.text)}</span></div>` : `<div class="pnnote${note.bad ? ' bad' : ''}">${esc(note.text)}</div>`) : ''}</div>`;
 }
 function pnHandledRow(a) {
   const ch = Array.isArray(a.changes) ? a.changes : [];
