@@ -240,7 +240,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.16b</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.16c</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -828,7 +828,7 @@ async function runGeoQueue() {
   geoState.busy = false;
 }
 // A driver who lives far gets a different first text: it asks whether the town is right and explains the split shifts.
-const FAR_MIN = 50;   // minutes of driving to the yard; over this, the text asks about the town
+const FAR_MIN = 45;   // minutes of driving to the yard; over this, the text asks about the town
 const US_STATES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
 const FAR_CHIP = ' <span class="fartext" title="Because this driver lives far, the Text button sends the message that asks about the town.">Far: text asks about town</span>';
 function farInfo(l) {
@@ -848,8 +848,9 @@ function firstText(l) {
   if (far) {
     const web = l.type === 'Driver application'; const hi = `Hi ${first}, this is ${me} from Way To Go NJ in Lakewood, NJ. ${web ? 'I got your application, thank you.' : 'Thanks for applying for the school bus driver job.'}`;
     const shifts = 'our drivers work split shifts (a morning run and an afternoon run)';
-    if (far.away) return `${hi} One question${web ? '' : ' before the next step'}: your application says you live in ${far.town}. Are you living in New Jersey now, or planning to move here? Our routes are all local to Lakewood, and ${shifts}, so you would need to live nearby. ${web ? 'Just let me know.' : `If you are in the area, the next step is our short application, it takes 5 minutes: ${APPLY_URL}?src=${src}`} ${end}`;
-    return `${hi} One question${web ? '' : ' before the next step'}: your application says you live in ${far.town}. Is that where you live now? Our yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which may be too far. ${web ? 'Just let me know.' : `If that works for you, the next step is our short application, it takes 5 minutes: ${APPLY_URL}?src=${src}`} ${end}`;
+    // A far driver gets a question only, never the application link: Jay cannot take drivers from that far, so this just confirms where they live.
+    if (far.away) return `${hi} One question first: your application says you live in ${far.town}. Are you living in New Jersey now? Our routes are all local to Lakewood, and ${shifts}, so our drivers need to live nearby. If you live near Lakewood now, let me know. ${end}`;
+    return `${hi} One question first: your application says you live in ${far.town}. Is that where you live now? Our yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which is too far for our routes. If you live closer to Lakewood now, let me know. ${end}`;
   }
   // Already filled out the website application: no link, just set up the call.
   if (l.type === 'Driver application') return `Hi ${first}, this is ${me} from Way To Go NJ. I got your application, thank you. When is a good time today or tomorrow for a quick call? ${end}`;
