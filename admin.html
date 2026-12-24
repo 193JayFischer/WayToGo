@@ -849,8 +849,8 @@ function firstText(l) {
     const web = l.type === 'Driver application'; const hi = `Hi ${first}, this is ${me} from Way To Go NJ in Lakewood, NJ. ${web ? 'I got your application, thank you.' : 'Thanks for applying for the school bus driver job.'}`;
     const shifts = 'our drivers work split shifts (a morning run and an afternoon run)';
     // A far driver gets a question only, never the application link: Jay cannot take drivers from that far, so this just confirms where they live.
-    if (far.away) return `${hi} One question first: your application says you live in ${far.town}. Are you living in New Jersey now? Our routes are all local to Lakewood, and ${shifts}, so our drivers need to live nearby. If you live near Lakewood now, let me know. ${end}`;
-    return `${hi} One question first: your application says you live in ${far.town}. Is that where you live now? Our yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which is too far for our routes. If you live closer to Lakewood now, let me know. ${end}`;
+    if (far.away) return `${hi} One question first: your application says you live in ${far.town}. Are you living in New Jersey now? Our routes are all local to Lakewood, and ${shifts}, so our drivers need to live nearby. If you live near Lakewood now, let me know. If not, thank you for applying, and I wish you all the best. ${end}`;
+    return `${hi} One question first: your application says you live in ${far.town}. Is that where you live now? Our yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which is too far for our drivers. If you live closer to Lakewood now, let me know. If not, thank you for applying, and I wish you all the best. ${end}`;
   }
   // Already filled out the website application: no link, just set up the call.
   if (l.type === 'Driver application') return `Hi ${first}, this is ${me} from Way To Go NJ. I got your application, thank you. When is a good time today or tomorrow for a quick call? ${end}`;
