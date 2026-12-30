@@ -242,7 +242,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.17b</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.17c</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
@@ -627,7 +627,14 @@ Questions? Call or text ${C('phone')}.
   { k: 'dm', title: 'Direct message to a prospect (cold)', where: 'Someone who commented, liked, or is in a drivers group.', text:
 `Hi [NAME], this is ${C('contact') ? C('contact').replace(/^Ask for /i, '') : 'the hiring team'} from Way To Go NJ in Toms River. We are hiring CDL school bus drivers, ${C('pay')}. ${C('cdl')} Would you be open to a 5-minute call this week? What time works for you?` },
   { k: 'first', title: 'First text (right after they apply)', where: 'This is what the Text and WhatsApp buttons on every lead send. It asks them to finish the 5-minute website application; the ones who do show on the Website tab.', text:
-`Hi [NAME], this is ${C('contact') ? C('contact').replace(/^Ask for /i, '') : 'Jay'} from Way To Go NJ. Thanks for applying for the school bus driver job. The next step is our short application, it takes 5 minutes: ${APPLY_URL}?src=text Once it is in, I will call you to set up an interview. Please reach out with any questions: ${C('phone')} ext. 5` },
+`Hi [NAME], this is ${C('contact') ? C('contact').replace(/^Ask for /i, '') : 'Jay'} from Way To Go NJ. Thanks for applying for the school bus driver job.
+
+The next step is our short application, it takes 5 minutes:
+${APPLY_URL}?src=text
+
+Once it is in, I will call you to set up an interview.
+
+Please reach out with any questions: ${C('phone')} ext. 5` },
   { k: 'follow', title: 'Follow-up text (lead went quiet)', where: '3 days after first contact, then once more a week later.', text:
 `Hi [NAME], Way To Go NJ here. Still have a route open near you, ${C('pay')}. Want me to hold it for you while you decide? Reply YES and I will send the next step, or apply at ${APPLY_URL}. ${C('phone') ? '- ' + C('phone') : ''}` },
   { k: 'ref', title: 'Referral text to current drivers', where: 'Every Thursday to your whole driver list.', text:
@@ -842,6 +849,7 @@ async function runGeoQueue() {
   }
   geoState.busy = false;
 }
+// Every first text is written in short paragraphs with a blank line between them, so it is easy to read on a phone.
 // A driver who lives far gets a different first text: it asks whether the town is right and explains the split shifts.
 const FAR_MIN = 45;   // minutes of driving to the yard; over this, the text asks about the town
 const US_STATES = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC'.split(' ');
@@ -864,12 +872,12 @@ function firstText(l) {
     const web = l.type === 'Driver application'; const hi = `Hi ${first}, this is ${me} from Way To Go NJ in Lakewood, NJ. ${web ? 'I got your application, thank you.' : 'Thanks for applying for the school bus driver job.'}`;
     const shifts = 'our drivers work split shifts (a morning run and an afternoon run)';
     // A far driver gets a question only, never the application link: Jay cannot take drivers from that far, so this just confirms where they live.
-    if (far.away) return `${hi} One question first: your application says you live in ${far.town}. Are you living in New Jersey now? Our routes are all local to Lakewood, and ${shifts}, so our drivers need to live nearby. If you live near Lakewood now, let me know. If not, thank you for applying, and I wish you all the best. ${end}`;
-    return `${hi} One question first: your application says you live in ${far.town}. Is that where you live now? Our yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which is too far for our drivers. If you live closer to Lakewood now, let me know. If not, thank you for applying, and I wish you all the best. ${end}`;
+    if (far.away) return `${hi}\n\nOne question first: your application says you live in ${far.town}. Are you living in New Jersey now?\n\nOur routes are all local to Lakewood, and ${shifts}, so our drivers need to live nearby.\n\nIf you live near Lakewood now, let me know. If not, thank you for applying, and I wish you all the best.\n\n${end}`;
+    return `${hi}\n\nOne question first: your application says you live in ${far.town}. Is that where you live now?\n\nOur yard is in Lakewood, and ${shifts}, so it is two round trips a day. From ${far.town} that is about ${far.time} each way, which is too far for our drivers.\n\nIf you live closer to Lakewood now, let me know. If not, thank you for applying, and I wish you all the best.\n\n${end}`;
   }
   // Already filled out the website application: no link, just set up the call.
-  if (l.type === 'Driver application') return `Hi ${first}, this is ${me} from Way To Go NJ. I got your application, thank you. When is a good time today or tomorrow for a quick call? ${end}`;
-  if (jobOf(l) === 'Fleet technician') return `Hi ${first}, this is ${me} from Way To Go NJ. Thanks for applying for the fleet technician job. When is a good time today or tomorrow for a quick call? ${end}`;
+  if (l.type === 'Driver application') return `Hi ${first}, this is ${me} from Way To Go NJ. I got your application, thank you.\n\nWhen is a good time today or tomorrow for a quick call?\n\n${end}`;
+  if (jobOf(l) === 'Fleet technician') return `Hi ${first}, this is ${me} from Way To Go NJ. Thanks for applying for the fleet technician job.\n\nWhen is a good time today or tomorrow for a quick call?\n\n${end}`;
   const t = TPLS().find((x) => x.k === 'first');
   return (t ? t.text : '').replace('[NAME]', first).replace('?src=text', '?src=' + src);
 }
