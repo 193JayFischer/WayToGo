@@ -13,10 +13,11 @@
     body { background: var(--bg-alt); }
     .topbar .wrap { height: auto; flex-wrap: wrap; padding-top: 10px; padding-bottom: 0; row-gap: 6px; }
     .topbar .title { color: var(--muted); font-size: .85rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-left: 10px; }
-    .tabs { display: flex; gap: 2px; width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0 2px; width: 100%; } /* every tab is always on screen: on a narrow screen they wrap to another row, they never scroll sideways */
     .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: 700 1rem var(--font); padding: 12px 9px; cursor: pointer; white-space: nowrap; }
     .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--yellow); }
     .tabs button .n { display: inline-block; min-width: 22px; padding: 1px 7px; margin-left: 5px; border-radius: 11px; background: var(--yellow); color: #111; font-size: .8rem; text-align: center; }
+    @media (max-width: 700px) { .tabs button { padding: 7px 7px; font-size: .9rem; } .tabs button .n { min-width: 19px; padding: 0 5px; margin-left: 3px; font-size: .74rem; } }
     .topbar .btn { padding: 8px 16px; font-size: .9rem; }
     main { padding: 22px 0 70px; }
     .view { display: none; flex-direction: column; gap: 18px; }
@@ -241,7 +242,7 @@
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="index.html"><img class="mark" src="img/bus.png" alt="" width="172" height="123"><span class="word">WAY<em>To</em>GO</span><span class="title">Recruiting hub</span></a>
-    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.17a</span>
+    <span id="hubver" title="Hub version" style="font-size:.75rem;color:#888;align-self:center">v12.17b</span>
     <button class="btn outline" id="logout" style="display:none">Log out</button>
     <nav class="tabs" id="tabs" role="tablist" style="display:none">
       <button role="tab" data-tab="leads" aria-selected="true">Leads<span class="n" id="leadCount">0</span></button>
